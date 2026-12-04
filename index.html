@@ -77,6 +77,16 @@
 
   <!-- Main Content -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-8" id="main-content">
+    <div id="table-mode-banner" class="hidden rounded-2xl bg-gold/15 border border-gold/30 px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gold/20 text-gold flex items-center justify-center shrink-0"><i class="fa-solid fa-chair"></i></div>
+        <div>
+          <p class="font-bold text-white">Pedido en <span id="table-mode-label" class="text-gold">Mesa 1</span></p>
+          <p class="text-[11px] text-text-muted">Sin costo de envío • Llevamos tus tacos directo a tu mesa.</p>
+        </div>
+      </div>
+      <button type="button" id="btn-exit-table-mode" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-text-muted hover:text-white text-[11px] font-semibold shrink-0">Cambiar</button>
+    </div>
     <section id="hero" class="relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-bg-card" aria-roledescription="carousel" aria-label="Promociones">
       <div class="relative h-48 sm:h-64 md:h-72 w-full overflow-hidden select-none" id="carousel-track"></div>
       <button id="carousel-prev" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-900/60 hover:bg-slate-900/90 backdrop-blur-sm text-white flex items-center justify-center border border-white/10 active:scale-95 transition-transform" aria-label="Anterior"><i class="fa-solid fa-chevron-left text-xs"></i></button>
@@ -199,14 +209,28 @@
       <div class="flex-1 overflow-y-auto p-3.5 space-y-3" id="checkout-body">
         <!-- Step 1: Delivery -->
         <div id="step-delivery" class="space-y-2.5">
-          <div class="grid grid-cols-2 gap-1.5 bg-bg-page/70 p-1 rounded-xl border border-white/10">
-            <button type="button" id="type-delivery" class="py-1.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1 shadow"><i class="fa-solid fa-motorcycle text-xs"></i> A Domicilio</button>
-            <button type="button" id="type-pickup" class="py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1"><i class="fa-solid fa-store text-xs"></i> Recoger en Tienda</button>
+          <div class="grid grid-cols-3 gap-1.5 bg-bg-page/70 p-1 rounded-xl border border-white/10">
+            <button type="button" id="type-delivery" class="py-1.5 px-1 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1 shadow text-[11px]"><i class="fa-solid fa-motorcycle text-xs"></i> Domicilio</button>
+            <button type="button" id="type-pickup" class="py-1.5 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1 text-[11px]"><i class="fa-solid fa-store text-xs"></i> Recoger</button>
+            <button type="button" id="type-table" class="py-1.5 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1 text-[11px]"><i class="fa-solid fa-chair text-xs"></i> En Mesa</button>
           </div>
           <div id="pickup-info" class="hidden p-2.5 rounded-xl bg-accent/10 border border-accent/20 text-accent space-y-0.5 text-[11px]">
             <p class="font-bold"><i class="fa-solid fa-location-dot mr-1"></i> Sucursal para recoger:</p>
             <p id="pickup-store-address" class="text-white font-medium"></p>
             <p class="text-[10px] text-text-muted">* Sin costo de envío.</p>
+          </div>
+          <div id="table-info" class="hidden p-2.5 rounded-xl bg-gold/10 border border-gold/30 space-y-2 text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="font-bold text-gold"><i class="fa-solid fa-chair mr-1"></i> Consumo en el Local</p>
+                <p class="text-[10px] text-text-muted">* Sin costo de envío. Llevamos tu orden a la mesa.</p>
+              </div>
+              <div class="w-24 shrink-0">
+                <label for="del-table-number" class="block font-medium text-text-muted mb-0.5 text-[10px]">No. Mesa *</label>
+                <input type="number" id="del-table-number" min="1" max="99" placeholder="1" class="in-fld text-center font-bold text-gold">
+              </div>
+            </div>
+            <p id="err-del-table" class="text-error text-[10px] hidden"></p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
@@ -215,7 +239,7 @@
               <p id="err-del-name" class="text-error text-[10px] hidden"></p>
             </div>
             <div>
-              <label for="del-phone" class="block font-medium text-text-muted mb-0.5 text-[11px]">Teléfono (10 dígitos) *</label>
+              <label for="del-phone" id="del-phone-label" class="block font-medium text-text-muted mb-0.5 text-[11px]">Teléfono (10 dígitos) *</label>
               <input type="tel" id="del-phone" maxlength="10" placeholder="5512345678" class="in-fld">
               <p id="err-del-phone" class="text-error text-[10px] hidden"></p>
             </div>
@@ -869,7 +893,7 @@
         valid.push({ ...line, unitPrice: unit, totalPrice: total });
       }
       STATE.cart = valid;
-      const deliveryFee = STATE.deliveryType === 'pickup' ? 0 : CONFIG.deliveryFee;
+      const deliveryFee = STATE.deliveryType === 'delivery' ? CONFIG.deliveryFee : 0;
       return { subtotal, deliveryFee, total: subtotal + deliveryFee };
     }
 
@@ -881,7 +905,9 @@
       $('cart-counter').classList.toggle('hidden', count === 0);
       $('cart-subtotal').textContent = formatMoney(subtotal);
       $('cart-delivery-fee').textContent = deliveryFee === 0 ? 'Gratis' : formatMoney(deliveryFee);
-      $('cart-delivery-label').textContent = STATE.deliveryType === 'pickup' ? 'Recoger en tienda' : 'Costo de envío';
+      $('cart-delivery-label').textContent = STATE.deliveryType === 'delivery'
+        ? 'Costo de envío'
+        : (STATE.deliveryType === 'table' ? 'Consumo en mesa' : 'Recoger en tienda');
       $('cart-total').textContent = formatMoney(total);
       $('checkout-pay-total').textContent = formatMoney(total);
 
@@ -1076,13 +1102,14 @@
       const saved = Storage.get(STORAGE_KEYS.DELIVERY) || {};
       $('del-name').value = saved.name || '';
       $('del-phone').value = saved.phone || '';
+      $('del-table-number').value = saved.tableNumber || '1';
       $('del-street').value = saved.street || '';
       $('del-num-ext').value = saved.numExt || '';
       $('del-num-int').value = saved.numInt || '';
       $('del-colonia').value = saved.colonia || '';
       $('del-notes').value = saved.notes || '';
 
-      setDeliveryType(saved.type || STATE.deliveryType || 'delivery');
+      setDeliveryType(STATE.deliveryType || saved.type || 'delivery');
       setPaymentMethod(STATE.paymentMethod || 'card');
       setCheckoutStep(1);
       $('modal-checkout').classList.remove('hidden');
@@ -1090,14 +1117,35 @@
     }
     function closeCheckout() { $('modal-checkout').classList.add('hidden'); lockScroll(false); }
 
+    function updateTableModeBanner() {
+      const banner = $('table-mode-banner');
+      if (!banner) return;
+      if (STATE.deliveryType === 'table') {
+        const saved = Storage.get(STORAGE_KEYS.DELIVERY) || {};
+        const tNum = $('del-table-number')?.value || saved.tableNumber || '1';
+        $('table-mode-label').textContent = `Mesa ${tNum}`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
     function setDeliveryType(t) {
       STATE.deliveryType = t;
       const isDel = t === 'delivery';
-      $('type-delivery').className = isDel ? 'py-1.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1 shadow' : 'py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1';
-      $('type-pickup').className = !isDel ? 'py-1.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1 shadow' : 'py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1';
+      const isPick = t === 'pickup';
+      const isTable = t === 'table';
+      const activeCls = 'py-1.5 px-1 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1 shadow text-[11px]';
+      const idleCls = 'py-1.5 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1 text-[11px]';
+      $('type-delivery').className = isDel ? activeCls : idleCls;
+      $('type-pickup').className = isPick ? activeCls : idleCls;
+      $('type-table').className = isTable ? activeCls : idleCls;
       $('delivery-address-section').classList.toggle('hidden', !isDel);
-      $('pickup-info').classList.toggle('hidden', isDel);
+      $('pickup-info').classList.toggle('hidden', !isPick);
+      $('table-info').classList.toggle('hidden', !isTable);
       $('pickup-store-address').textContent = CONFIG.address;
+      $('del-phone-label').textContent = isTable ? 'Teléfono (Opcional en mesa)' : 'Teléfono (10 dígitos) *';
+      updateTableModeBanner();
       renderCartDrawer();
     }
 
@@ -1130,11 +1178,27 @@
     function validateStep1() {
       let ok = true;
       const name = $('del-name'), phone = $('del-phone');
-      const errN = $('err-del-name'), errP = $('err-del-phone');
+      const errN = $('err-del-name'), errP = $('err-del-phone'), errT = $('err-del-table');
 
       if (!name.value.trim()) { errN.textContent = 'El nombre es obligatorio'; errN.classList.remove('hidden'); ok = false; } else errN.classList.add('hidden');
       const pDigits = phone.value.replace(/\D/g, '');
-      if (pDigits.length !== 10) { errP.textContent = 'Debe contener 10 dígitos'; errP.classList.remove('hidden'); ok = false; } else errP.classList.add('hidden');
+      if (STATE.deliveryType === 'table') {
+        if (pDigits.length > 0 && pDigits.length !== 10) { errP.textContent = 'Si ingresas teléfono, debe tener 10 dígitos'; errP.classList.remove('hidden'); ok = false; } else errP.classList.add('hidden');
+      } else {
+        if (pDigits.length !== 10) { errP.textContent = 'Debe contener 10 dígitos'; errP.classList.remove('hidden'); ok = false; } else errP.classList.add('hidden');
+      }
+
+      const tableVal = ($('del-table-number')?.value || '').trim();
+      if (STATE.deliveryType === 'table') {
+        const tNum = parseInt(tableVal, 10);
+        if (!tableVal || isNaN(tNum) || tNum < 1) {
+          errT.textContent = 'Ingresa un número de mesa válido'; errT.classList.remove('hidden'); ok = false;
+        } else {
+          errT.classList.add('hidden');
+        }
+      } else if (errT) {
+        errT.classList.add('hidden');
+      }
 
       if (STATE.deliveryType === 'delivery') {
         const st = $('del-street'), ne = $('del-num-ext'), col = $('del-colonia');
@@ -1147,10 +1211,12 @@
       if (ok) {
         Storage.set(STORAGE_KEYS.DELIVERY, {
           type: STATE.deliveryType, name: name.value.trim(), phone: pDigits,
+          tableNumber: STATE.deliveryType === 'table' ? String(parseInt(tableVal, 10)) : '',
           street: $('del-street').value.trim(), numExt: $('del-num-ext').value.trim(),
           numInt: $('del-num-int').value.trim(), colonia: $('del-colonia').value.trim(),
           notes: $('del-notes').value.trim()
         });
+        updateTableModeBanner();
       }
       return ok;
     }
@@ -1173,6 +1239,7 @@
 
     function submitCheckout() {
       const { total } = calculateCart();
+      let cashPaid = 0;
       if (STATE.paymentMethod === 'card') {
         const num = $('card-number').value.replace(/\D/g, '');
         const holder = $('card-holder').value.trim();
@@ -1200,6 +1267,7 @@
           err.classList.remove('hidden');
           return;
         }
+        cashPaid = cents;
       }
 
       const del = Storage.get(STORAGE_KEYS.DELIVERY) || {};
@@ -1213,6 +1281,8 @@
         items: [...STATE.cart],
         deliveryType: STATE.deliveryType,
         paymentMethod: STATE.paymentMethod,
+        cashPaid,
+        cashChange: STATE.paymentMethod === 'cash' ? Math.max(0, cashPaid - total) : 0,
         total,
         deliveryInfo: del
       };
@@ -1258,23 +1328,40 @@
     function openTracker() {
       if (!STATE.activeOrder) return;
       const ord = STATE.activeOrder;
+      const typeLabel = ord.deliveryType === 'delivery'
+        ? 'A Domicilio'
+        : (ord.deliveryType === 'table' ? `Mesa ${ord.deliveryInfo?.tableNumber || '1'}` : 'Recoger en Tienda');
+      const destLabel = ord.deliveryType === 'delivery'
+        ? `${ord.deliveryInfo?.street || ''} ${ord.deliveryInfo?.numExt || ''}, ${ord.deliveryInfo?.colonia || ''}`
+        : (ord.deliveryType === 'table' ? `Comer en el local • Mesa ${ord.deliveryInfo?.tableNumber || '1'}` : CONFIG.address);
+
       $('tracker-order-id').textContent = ord.id;
-      $('tracker-type').textContent = ord.deliveryType === 'delivery' ? 'A Domicilio' : 'Recoger en Tienda';
-      $('tracker-destination').textContent = ord.deliveryType === 'delivery' ? `${ord.deliveryInfo.street || ''} ${ord.deliveryInfo.numExt || ''}, ${ord.deliveryInfo.colonia || ''}` : CONFIG.address;
+      $('tracker-type').textContent = typeLabel;
+      $('tracker-destination').textContent = destLabel;
       $('tracker-payment').textContent = ord.paymentMethod === 'card' ? 'Tarjeta (Pagado)' : 'Efectivo contra entrega';
       $('tracker-total').textContent = formatMoney(ord.total);
 
-      $('stage-3-title').textContent = ord.deliveryType === 'delivery' ? 'En Camino' : 'Listo para recoger';
-      $('stage-3-desc').textContent = ord.deliveryType === 'delivery' ? 'El repartidor va hacia tu dirección.' : 'Pasa a recoger a nuestra sucursal.';
+      $('stage-3-title').textContent = ord.deliveryType === 'delivery'
+        ? 'En Camino'
+        : (ord.deliveryType === 'table' ? 'Listo para servir' : 'Listo para recoger');
+      $('stage-3-desc').textContent = ord.deliveryType === 'delivery'
+        ? 'El repartidor va hacia tu dirección.'
+        : (ord.deliveryType === 'table' ? 'Tu orden va hacia tu mesa.' : 'Pasa a recoger a nuestra sucursal.');
 
-      const dest = encodeURIComponent(ord.deliveryType === 'delivery' ? `${ord.deliveryInfo.street} ${ord.deliveryInfo.numExt}, ${ord.deliveryInfo.colonia}, CDMX` : CONFIG.address);
-      $('btn-maps-link').href = `https://www.google.com/maps/search/?api=1&query=${dest}`;
+      const mapsBtn = $('btn-maps-link');
+      if (ord.deliveryType === 'table') {
+        mapsBtn.classList.add('hidden');
+      } else {
+        mapsBtn.classList.remove('hidden');
+        const dest = encodeURIComponent(ord.deliveryType === 'delivery' ? `${ord.deliveryInfo.street} ${ord.deliveryInfo.numExt}, ${ord.deliveryInfo.colonia}, CDMX` : CONFIG.address);
+        mapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${dest}`;
+      }
 
       if (CONFIG.whatsappNumber) {
         let msg = `*¡Hola! Nuevo pedido en ${CONFIG.name}*` + '\n';
         msg += `*Folio:* ${ord.id}\n`;
-        msg += `*Tipo:* ${ord.deliveryType === 'delivery' ? 'A Domicilio' : 'Recoger en Tienda'}\n`;
-        msg += `*Cliente:* ${ord.deliveryInfo.name || ''} (${ord.deliveryInfo.phone || ''})\n`;
+        msg += `*Tipo:* ${typeLabel}\n`;
+        msg += `*Cliente:* ${ord.deliveryInfo?.name || ''}${ord.deliveryInfo?.phone ? ' (' + ord.deliveryInfo.phone + ')' : ''}\n`;
         if (ord.deliveryType === 'delivery') {
           msg += `*Dirección:* ${ord.deliveryInfo.street} ${ord.deliveryInfo.numExt}, Col. ${ord.deliveryInfo.colonia}\n`;
         }
@@ -1352,7 +1439,10 @@
         $('tracker-banner-title').textContent = `${STATE.activeOrder.id} • Cancelado por cocina`;
         return;
       }
-      const titles = ['Confirmado', 'En comal', STATE.activeOrder.deliveryType === 'delivery' ? 'En camino' : 'Listo p/ recoger', 'Entregado'];
+      const stage3Title = STATE.activeOrder.deliveryType === 'delivery'
+        ? 'En camino'
+        : (STATE.activeOrder.deliveryType === 'table' ? 'Listo p/ servir' : 'Listo p/ recoger');
+      const titles = ['Confirmado', 'En comal', stage3Title, 'Entregado'];
       const st = curStage || STATE.activeOrder.stage || 1;
       $('tracker-banner-title').textContent = `${STATE.activeOrder.id} • ${titles[st - 1] || 'En proceso'}`;
     }
@@ -1805,6 +1895,15 @@
       $('btn-close-checkout').addEventListener('click', closeCheckout);
       $('type-delivery').addEventListener('click', () => setDeliveryType('delivery'));
       $('type-pickup').addEventListener('click', () => setDeliveryType('pickup'));
+      $('type-table').addEventListener('click', () => setDeliveryType('table'));
+      $('del-table-number')?.addEventListener('input', updateTableModeBanner);
+      $('btn-exit-table-mode')?.addEventListener('click', () => {
+        setDeliveryType('delivery');
+        const saved = Storage.get(STORAGE_KEYS.DELIVERY) || {};
+        saved.type = 'delivery';
+        Storage.set(STORAGE_KEYS.DELIVERY, saved);
+        showToast('Modo cambiado a envío a domicilio', 'info');
+      });
       $('btn-use-gps').addEventListener('click', requestGPS);
       $('pay-method-card').addEventListener('click', () => setPaymentMethod('card'));
       $('pay-method-cash').addEventListener('click', () => setPaymentMethod('cash'));
@@ -2154,16 +2253,58 @@
     }
 
     /* 13. INIT */
+    function applyOrderUpdate(updated) {
+      if (!updated || !STATE.activeOrder || updated.id !== STATE.activeOrder.id) return;
+      const oldStage = STATE.activeOrder.stage || 1;
+      const oldStatus = STATE.activeOrder.status;
+      STATE.activeOrder = { ...STATE.activeOrder, ...updated };
+      Storage.set(STORAGE_KEYS.ORDER, STATE.activeOrder);
+
+      if (STATE.activeOrder.status === 'cancelled' && oldStatus !== 'cancelled') {
+        showToast('⚠️ Tu pedido fue cancelado por la taquería', 'error');
+      } else {
+        const stageTexts = {
+          2: '🔥 ¡Tus tacos ya están en el comal!',
+          3: STATE.activeOrder.deliveryType === 'delivery'
+            ? '🛵 ¡Tu pedido va en camino a tu dirección!'
+            : (STATE.activeOrder.deliveryType === 'table' ? '🍽️ ¡Tu pedido está listo y va hacia tu mesa!' : '🛎️ ¡Tu pedido está listo para recoger!'),
+          4: '✅ ¡Tu pedido fue entregado! ¡Buen provecho!'
+        };
+        if (STATE.activeOrder.stage && STATE.activeOrder.stage !== oldStage && stageTexts[STATE.activeOrder.stage]) {
+          showToast(stageTexts[STATE.activeOrder.stage], 'success');
+        }
+      }
+
+      if ($('modal-tracker') && !$('modal-tracker').classList.contains('hidden')) {
+        runTrackerLoop();
+      } else {
+        updateTrackerBanner();
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       loadMenu();
 
       const savedCart = Storage.get(STORAGE_KEYS.CART);
       if (Array.isArray(savedCart)) STATE.cart = savedCart;
 
+      // Detectar parámetro ?mesa=N (QR en mesas) o preferencia guardada
+      const params = new URLSearchParams(window.location.search);
+      const mesaParam = params.get('mesa') || params.get('table');
+      const savedDel = Storage.get(STORAGE_KEYS.DELIVERY) || {};
+      if (mesaParam && /^\d+$/.test(mesaParam.trim())) {
+        const tableNum = String(Math.max(1, parseInt(mesaParam.trim(), 10)));
+        STATE.deliveryType = 'table';
+        Storage.set(STORAGE_KEYS.DELIVERY, { ...savedDel, type: 'table', tableNumber: tableNum });
+      } else if (savedDel.type === 'table' || savedDel.type === 'pickup' || savedDel.type === 'delivery') {
+        STATE.deliveryType = savedDel.type;
+      }
+
       applyConfigToDOM();
       renderCategoryChips();
       renderMenu();
       renderCarousel();
+      updateTableModeBanner();
       renderCartDrawer();
       checkActiveOrder();
       startCarousel();
@@ -2174,34 +2315,10 @@
         clientOrdersChannel = new BroadcastChannel('taqueria_orders_sync');
         clientOrdersChannel.onmessage = (e) => {
           const msg = e.data;
-          if (msg && msg.type === 'ORDER_UPDATED' && STATE.activeOrder && msg.order?.id === STATE.activeOrder.id) {
-            const oldStage = STATE.activeOrder.stage || 1;
-            STATE.activeOrder = { ...STATE.activeOrder, ...msg.order };
-            Storage.set(STORAGE_KEYS.ORDER, STATE.activeOrder);
-            
-            const stageTexts = {
-              2: '🔥 ¡Tus tacos ya están en el comal!',
-              3: STATE.activeOrder.deliveryType === 'delivery' ? '🛵 ¡Tu pedido va en camino a tu dirección!' : '🛎️ ¡Tu pedido está listo para recoger!',
-              4: '✅ ¡Tu pedido fue entregado! ¡Buen provecho!'
-            };
-            if (msg.order.stage && msg.order.stage !== oldStage && stageTexts[msg.order.stage]) {
-              showToast(stageTexts[msg.order.stage], 'success');
-            }
-
-            if ($('modal-tracker') && !$('modal-tracker').classList.contains('hidden')) {
-              runTrackerLoop();
-            } else {
-              updateTrackerBanner();
-            }
+          if (msg && msg.type === 'ORDER_UPDATED' && msg.order) {
+            applyOrderUpdate(msg.order);
           } else if (msg && msg.type === 'ORDER_CANCELLED' && STATE.activeOrder && msg.orderId === STATE.activeOrder.id) {
-            STATE.activeOrder.status = 'cancelled';
-            Storage.set(STORAGE_KEYS.ORDER, STATE.activeOrder);
-            showToast('⚠️ Tu pedido fue cancelado por la taquería', 'error');
-            if ($('modal-tracker') && !$('modal-tracker').classList.contains('hidden')) {
-              runTrackerLoop();
-            } else {
-              updateTrackerBanner();
-            }
+            applyOrderUpdate({ id: msg.orderId, status: 'cancelled', stage: 0 });
           }
         };
       } catch(e) {}
@@ -2217,14 +2334,7 @@
         }
         if (e.key === STORAGE_KEYS.ORDER) {
           const updated = Storage.get(STORAGE_KEYS.ORDER);
-          if (updated && STATE.activeOrder && updated.id === STATE.activeOrder.id) {
-            STATE.activeOrder = updated;
-            if ($('modal-tracker') && !$('modal-tracker').classList.contains('hidden')) {
-              runTrackerLoop();
-            } else {
-              updateTrackerBanner();
-            }
-          }
+          if (updated) applyOrderUpdate(updated);
         }
       });
     });
