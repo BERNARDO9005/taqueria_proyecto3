@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="firebase-config.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -1109,6 +1110,12 @@
         } catch(e) {}
       }
 
+      // Enviar a la nube (Firebase Realtime Database) si está configurado
+      if (window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) {
+        window.TaqueriaCloud.put(`orders/${order.id}`, order).catch(() => {});
+        subscribeActiveOrderCloud(order.id);
+      }
+
       STATE.cart = [];
       Storage.set(STORAGE_KEYS.CART, []);
       renderCartDrawer();
@@ -1123,6 +1130,7 @@
       if (saved && saved.id) {
         STATE.activeOrder = saved;
         updateTrackerBanner();
+        subscribeActiveOrderCloud(saved.id);
       }
     }
 
@@ -1268,6 +1276,7 @@
 
     function resetOrder() {
       if (STATE.trackerTimer) clearInterval(STATE.trackerTimer);
+      if (cloudOrderSub) { cloudOrderSub.close(); cloudOrderSub = null; }
       STATE.activeOrder = null;
       Storage.remove(STORAGE_KEYS.ORDER);
       $('tracker-banner').classList.add('hidden');
@@ -1539,6 +1548,46 @@
     }
 
     /* 11. INIT */
+    let cloudStoreSub = null;
+    let cloudOrderSub = null;
+
+    function subscribeActiveOrderCloud(orderId) {
+      if (cloudOrderSub) { cloudOrderSub.close(); cloudOrderSub = null; }
+      if (!orderId || !window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) return;
+      cloudOrderSub = window.TaqueriaCloud.subscribe(`orders/${orderId}`, (remoteOrder) => {
+        if (remoteOrder && remoteOrder.id) {
+          applyOrderUpdate(remoteOrder);
+        }
+      });
+    }
+
+    function startClientStoreCloudSync() {
+      if (cloudStoreSub) { cloudStoreSub.close(); cloudStoreSub = null; }
+      if (!window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) return;
+      cloudStoreSub = window.TaqueriaCloud.subscribe('store', (storeData) => {
+        if (!storeData || typeof storeData !== 'object') return;
+        if (Array.isArray(storeData.menu) && storeData.menu.length > 0) {
+          STATE.menu = storeData.menu;
+          Storage.set(STORAGE_KEYS.MENU, storeData.menu);
+        }
+        if (storeData.photos && typeof storeData.photos === 'object') {
+          Storage.set(STORAGE_KEYS.PHOTOS, storeData.photos);
+          if (Array.isArray(storeData.photos.slides) && storeData.photos.slides.length) {
+            STATE.slides = storeData.photos.slides;
+            if (STATE.slideIndex >= STATE.slides.length) STATE.slideIndex = 0;
+          }
+        }
+        if (storeData.config && typeof storeData.config === 'object') {
+          CONFIG = { ...CONFIG, ...storeData.config, hours: { ...CONFIG.hours, ...(storeData.config.hours || {}) } };
+          Storage.set(STORAGE_KEYS.CONFIG, CONFIG);
+        }
+        applyConfigToDOM();
+        renderCategoryChips();
+        renderMenu();
+        renderCarousel();
+      });
+    }
+
     function applyOrderUpdate(updated) {
       if (!updated || !STATE.activeOrder || updated.id !== STATE.activeOrder.id) return;
       const oldStage = STATE.activeOrder.stage || 1;
@@ -1594,6 +1643,7 @@
       checkActiveOrder();
       startCarousel();
       initEvents();
+      startClientStoreCloudSync();
 
       // Canal de comunicación en tiempo real con la cocina (admin.html)
       try {

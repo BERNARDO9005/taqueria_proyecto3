@@ -1131,20 +1131,113 @@
 
     function saveMenu() {
       Storage.set(STORAGE_KEYS.MENU, STATE.menu);
-      savePhotos();
+      savePhotos(false);
+      syncStoreToCloud();
     }
 
-    function savePhotos() {
+    function savePhotos(pushCloud = true) {
       const d = { slides: STATE.slides, overrides: {} };
       STATE.menu.forEach(it => {
         const def = DEFAULT_CATALOG.find(x => x.id === it.id);
         if (def && it.image !== def.image) d.overrides[it.id] = it.image;
       });
       Storage.set(STORAGE_KEYS.PHOTOS, d);
+      if (pushCloud) syncStoreToCloud();
     }
 
     function saveConfig() {
       Storage.set(STORAGE_KEYS.CONFIG, CONFIG);
+      syncStoreToCloud();
+    }
+
+    /* 7B. SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE (PASO 4) */
+    let cloudOrdersSub = null;
+    let knownCloudOrderIds = new Set();
+    let cloudOrdersInitialized = false;
+
+    function updateCloudStatusUI(status) {
+      const topBadge = $('cloud-status-badge');
+      const kBadge = $('kitchen-sync-badge');
+      const map = {
+        connected: { top: '🟢 Nube Firebase Conectada', topCls: 'px-2 py-0.5 rounded-full bg-success/15 text-success border border-success/30 text-[10px] font-bold', k: '● NUBE EN VIVO', kCls: 'px-2 py-0.5 rounded-full bg-success/20 text-success border border-success/30 text-[10px] font-bold' },
+        connecting: { top: '🔵 Conectando Firebase...', topCls: 'px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-bold', k: '● CONECTANDO...', kCls: 'px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-bold' },
+        error: { top: '🔴 Error Firebase (Reintentando)', topCls: 'px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30 text-[10px] font-bold', k: '● RECONECTANDO', kCls: 'px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 text-[10px] font-bold' },
+        offline: { top: '🟡 Solo Local (sin Firebase)', topCls: 'px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold', k: '● LOCAL EN VIVO', kCls: 'px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold' }
+      };
+      const cfg = map[status] || map.offline;
+      if (topBadge) { topBadge.textContent = cfg.top; topBadge.className = cfg.topCls; }
+      if (kBadge) { kBadge.textContent = cfg.k; kBadge.className = cfg.kCls; }
+    }
+
+    function buildStorePayload() {
+      const photos = Storage.get(STORAGE_KEYS.PHOTOS) || { slides: STATE.slides, overrides: {} };
+      return {
+        menu: STATE.menu,
+        photos,
+        config: window.TaqueriaCloud ? window.TaqueriaCloud.sanitizeConfigForCloud(CONFIG) : CONFIG,
+        updatedAt: Date.now()
+      };
+    }
+
+    async function syncStoreToCloud() {
+      if (!window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) return;
+      try {
+        await window.TaqueriaCloud.put('store', buildStorePayload());
+      } catch (e) {
+        updateCloudStatusUI('error');
+      }
+    }
+
+    async function syncOrderToCloud(order) {
+      if (!order || !order.id || !window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) return;
+      try {
+        await window.TaqueriaCloud.put(`orders/${order.id}`, order);
+      } catch (e) {
+        updateCloudStatusUI('error');
+      }
+    }
+
+    async function deleteOrderFromCloud(orderId) {
+      if (!orderId || !window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) return;
+      try {
+        await window.TaqueriaCloud.del(`orders/${orderId}`);
+      } catch (e) {}
+    }
+
+    function startAdminCloudSync() {
+      if (cloudOrdersSub) { cloudOrdersSub.close(); cloudOrdersSub = null; }
+      if (!window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) {
+        updateCloudStatusUI('offline');
+        return;
+      }
+
+      knownCloudOrderIds = new Set(STATE.orders.map(o => o.id));
+      cloudOrdersInitialized = false;
+
+      cloudOrdersSub = window.TaqueriaCloud.subscribe(
+        'orders',
+        (ordersMap) => {
+          const arr = ordersMap && typeof ordersMap === 'object'
+            ? Object.values(ordersMap).filter(o => o && o.id && o.status !== 'cancelled' && o.stage !== 0)
+            : [];
+          arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+          if (cloudOrdersInitialized) {
+            const newlyArrived = arr.filter(o => !knownCloudOrderIds.has(o.id) && (!o.stage || o.stage === 1));
+            if (newlyArrived.length > 0) {
+              playKitchenBell(true);
+              newlyArrived.forEach(o => showToast(`🔔 ¡Nuevo Pedido #${o.id} recibido desde la nube!`, 'success'));
+            }
+          }
+          knownCloudOrderIds = new Set(arr.map(o => o.id));
+          cloudOrdersInitialized = true;
+
+          STATE.orders = arr;
+          saveOrders(false);
+          renderKitchen();
+        },
+        (status) => updateCloudStatusUI(status)
+      );
     }
 
     /* 8. SEGURIDAD Y CONTROL DE PIN */
@@ -1351,6 +1444,9 @@
       $('set-pin').value = '';
       $('set-pin-confirm').value = '';
       $('pin-change-error').classList.add('hidden');
+      if ($('set-firebase-url') && window.TaqueriaCloud) {
+        $('set-firebase-url').value = window.TaqueriaCloud.getDatabaseUrl() || '';
+      }
     }
 
     function saveSettingsFromForm(e) {
@@ -1724,6 +1820,7 @@
       ord.status = statusMap[ord.stage] || 'new';
 
       saveOrders(true);
+      syncOrderToCloud(ord);
 
       const activeSingle = Storage.get(STORAGE_KEYS.ORDER);
       if (activeSingle && activeSingle.id === ord.id) {
@@ -1759,6 +1856,7 @@
             ord.updatedAt = Date.now();
             STATE.orders.splice(idx, 1);
             saveOrders(true);
+            syncOrderToCloud(ord);
 
             const activeSingle = Storage.get(STORAGE_KEYS.ORDER);
             if (activeSingle && activeSingle.id === orderId) {
@@ -1791,8 +1889,10 @@
         message: `Se removerán ${deliveredCount} órdenes finalizadas del tablero de cocina.`,
         confirmText: 'Limpiar Historial',
         onConfirm: () => {
+          const toDelete = STATE.orders.filter(o => o.stage === 4).map(o => o.id);
           STATE.orders = STATE.orders.filter(o => o.stage !== 4);
           saveOrders(true);
+          toDelete.forEach(id => deleteOrderFromCloud(id));
           renderKitchen();
           showToast('Historial de cocina limpiado', 'info');
         }
@@ -1862,7 +1962,9 @@
       };
 
       STATE.orders.unshift(order);
+      knownCloudOrderIds.add(order.id);
       saveOrders(true);
+      syncOrderToCloud(order);
       renderKitchen();
       playKitchenBell(true);
       showToast(`🔔 ¡Nuevo Pedido Demo #${order.id} creado!`, 'success');
@@ -2322,6 +2424,45 @@
       // Guardar Configuración del Local
       $('form-admin-settings').addEventListener('submit', saveSettingsFromForm);
 
+      // Conexión Firebase Realtime Database (Paso 4)
+      $('btn-test-firebase')?.addEventListener('click', async () => {
+        const input = $('set-firebase-url');
+        const msg = $('firebase-status-msg');
+        if (!window.TaqueriaCloud || !input) return;
+        const clean = window.TaqueriaCloud.setLocalDatabaseUrl(input.value);
+        if (!clean) {
+          if (msg) { msg.textContent = 'Conexión desactivada (Modo Local). Ingresa una URL válida https://... para conectar.'; msg.className = 'text-xs text-amber-300'; }
+          startAdminCloudSync();
+          return;
+        }
+        if (msg) { msg.textContent = 'Probando conexión con Firebase...'; msg.className = 'text-xs text-sky-300'; }
+        try {
+          const existingStore = await window.TaqueriaCloud.get('store');
+          if (!existingStore) {
+            await syncStoreToCloud();
+          }
+          startAdminCloudSync();
+          if (msg) { msg.textContent = '✅ ¡Conectado correctamente! Cocina y menú listos para sincronizar en la nube.'; msg.className = 'text-xs text-success font-semibold'; }
+          showToast('Firebase conectado en tiempo real', 'success');
+        } catch (err) {
+          updateCloudStatusUI('error');
+          if (msg) { msg.textContent = `❌ No se pudo conectar (${err.message}). Revisa que la URL sea correcta y las reglas de Firebase permitan lectura/escritura.`; msg.className = 'text-xs text-error font-semibold'; }
+        }
+      });
+
+      $('btn-sync-cloud-now')?.addEventListener('click', async () => {
+        if (!window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) {
+          showToast('Primero ingresa y conecta tu URL de Firebase', 'error');
+          return;
+        }
+        try {
+          await syncStoreToCloud();
+          showToast('Menú, banners y datos subidos a Firebase', 'success');
+        } catch (err) {
+          showToast('Error al subir menú a Firebase', 'error');
+        }
+      });
+
       // Generador de enlaces QR por Mesa
       const updateQrTableUrl = () => {
         const num = Math.max(1, parseInt($('qr-table-number')?.value || '1', 10) || 1);
@@ -2456,6 +2597,7 @@
       loadData();
       initEvents();
       checkPinScreen();
+      startAdminCloudSync();
     });
   </script>
 </body>
