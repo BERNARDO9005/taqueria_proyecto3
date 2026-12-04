@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="firebase-config.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -159,6 +160,7 @@
             <span class="inline-flex items-center gap-1 text-[11px] text-success">
               <span class="w-2 h-2 rounded-full bg-success pulse-dot"></span> Modo Administración Activo
             </span>
+            <span id="cloud-status-badge" class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold">🟡 Solo Local</span>
           </div>
         </div>
       </div>
@@ -457,6 +459,36 @@
           </div>
         </div>
       </div>
+
+      <!-- Bloque 4: Conexión en Tiempo Real (Firebase Realtime Database) -->
+      <div class="glass p-5 rounded-2xl space-y-3.5 border border-emerald-500/20">
+        <div class="flex items-center gap-2 border-b border-white/10 pb-3">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-sm"><i class="fa-solid fa-cloud"></i></div>
+          <div>
+            <h2 class="text-sm font-bold text-white">Conexión en Tiempo Real (Celulares ➔ Cocina con Firebase)</h2>
+            <p class="text-xs text-text-muted">Conecta una base gratuita de Firebase Realtime Database para recibir pedidos desde cualquier celular con 4G/5G o WiFi y sincronizar precios/agotados al instante.</p>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+          <div class="flex-1">
+            <label for="set-firebase-url" class="block text-xs font-medium text-text-muted mb-1">URL de Firebase Realtime Database</label>
+            <input type="url" id="set-firebase-url" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" class="in-fld font-mono text-xs text-emerald-300">
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" id="btn-test-firebase" class="btn-p py-2 px-3.5 text-xs">
+              <i class="fa-solid fa-plug-circle-check"></i> Conectar y Probar
+            </button>
+            <button type="button" id="btn-sync-cloud-now" class="btn-gold py-2 px-3.5 text-xs">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Subir Menú a la Nube
+            </button>
+          </div>
+        </div>
+        <p id="firebase-status-msg" class="text-xs text-text-muted"></p>
+        <div class="p-3 rounded-xl bg-bg-surface/60 border border-white/5 text-[11px] text-text-muted space-y-1">
+          <p class="font-bold text-white"><i class="fa-solid fa-circle-info text-accent mr-1"></i> Para que los teléfonos de tus clientes también se conecten:</p>
+          <p>Después de probar tu URL aquí, pégala dentro del archivo <code class="text-gold font-mono">firebase-config.js</code> en la línea <code class="text-emerald-300 font-mono">databaseURL: '...'</code> y sube tus archivos a internet (Paso 6).</p>
+        </div>
+      </div>
     </section>
 
     <!-- ===================================================== -->
@@ -476,7 +508,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h2 class="text-base sm:text-lg font-black text-white">Pantalla de Comandera / Cocina</h2>
-              <span class="px-2 py-0.5 rounded-full bg-success/20 text-success border border-success/30 text-[10px] font-bold">● EN VIVO</span>
+              <span id="kitchen-sync-badge" class="px-2 py-0.5 rounded-full bg-success/20 text-success border border-success/30 text-[10px] font-bold">● EN VIVO</span>
             </div>
             <p class="text-xs text-text-muted">Tablero KDS en tiempo real sincronizado con los pedidos de clientes</p>
           </div>
