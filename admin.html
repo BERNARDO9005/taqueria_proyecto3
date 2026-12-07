@@ -200,6 +200,9 @@
       <button type="button" id="nav-tab-kitchen" class="admin-tab-btn px-3.5 py-2 rounded-xl text-text-muted hover:text-white hover:bg-white/5 flex items-center gap-2 shrink-0 transition-all">
         <i class="fa-solid fa-bell-concierge text-gold"></i> Comandera / Cocina <span id="kitchen-badge-count" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-accent text-slate-950 font-black animate-pulse">0</span>
       </button>
+      <button type="button" id="nav-tab-customers" class="admin-tab-btn px-3.5 py-2 rounded-xl text-text-muted hover:text-white hover:bg-white/5 flex items-center gap-2 shrink-0 transition-all">
+        <i class="fa-solid fa-users text-accent"></i> Clientes <span id="customers-badge-count" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white font-bold">0</span>
+      </button>
     </div>
   </nav>
 
@@ -640,6 +643,47 @@
       </div>
     </section>
 
+    <!-- ===================================================== -->
+    <!-- VISTA 5: CLIENTES REGISTRADOS Y UBICACIONES GPS       -->
+    <!-- ===================================================== -->
+    <section id="view-customers" class="space-y-5 hidden">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="glass p-3.5 rounded-2xl flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-500/20 text-accent flex items-center justify-center text-lg"><i class="fa-solid fa-users"></i></div>
+          <div>
+            <p class="text-[11px] text-text-muted font-medium">Clientes Registrados</p>
+            <p id="kpi-total-customers" class="text-lg font-black text-white">0</p>
+          </div>
+        </div>
+        <div class="glass p-3.5 rounded-2xl flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-success flex items-center justify-center text-lg"><i class="fa-solid fa-location-dot"></i></div>
+          <div>
+            <p class="text-[11px] text-text-muted font-medium">Con Ubicación GPS</p>
+            <p id="kpi-gps-customers" class="text-lg font-black text-success">0</p>
+          </div>
+        </div>
+        <div class="glass p-3.5 rounded-2xl flex items-center gap-3 col-span-2 sm:col-span-1">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-gold flex items-center justify-center text-lg"><i class="fa-solid fa-map-location-dot"></i></div>
+          <div class="min-w-0">
+            <p class="text-[11px] text-text-muted font-medium">Sincronización</p>
+            <p id="customers-sync-note" class="text-xs font-bold text-white truncate">Local + Nube</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass p-4 rounded-2xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs"></i>
+          <input type="text" id="admin-customers-search" placeholder="Buscar cliente por nombre, teléfono o colonia..." class="in-fld pl-9 py-2 text-xs w-full">
+        </div>
+        <p class="text-[11px] text-text-muted shrink-0">Los clientes que se registren en la tienda aparecerán aquí automáticamente.</p>
+      </div>
+
+      <div id="admin-customers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <!-- Renderizado dinámico -->
+      </div>
+    </section>
+
   </main>
 
   <!-- ===================================================== -->
@@ -873,6 +917,8 @@
       menu: [...DEFAULT_CATALOG],
       slides: [...DEFAULT_SLIDES],
       orders: [],
+      customers: [],
+      customersSearch: '',
       kitchenAudio: true,
       activeTicketOrder: null,
       searchQuery: '',
@@ -890,6 +936,7 @@
       DELIVERY: 'taqueria:v1:delivery',
       ORDER: 'taqueria:v1:order',
       ORDERS: 'taqueria:v1:orders',
+      CUSTOMERS: 'taqueria:v1:customers',
       KITCHEN_AUDIO: 'taqueria:v1:kitchen_audio'
     };
 
@@ -1116,6 +1163,15 @@
       STATE.kitchenAudio = (audioSetting !== false);
       updateKitchenAudioBtnUI();
 
+      // Clientes Registrados
+      const savedCustomers = Storage.get(STORAGE_KEYS.CUSTOMERS);
+      if (savedCustomers && typeof savedCustomers === 'object') {
+        const list = Array.isArray(savedCustomers) ? savedCustomers : Object.values(savedCustomers);
+        STATE.customers = list.filter(c => c && c.phone).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+      } else {
+        STATE.customers = [];
+      }
+
       // Actualizar Título
       $('admin-header-title').textContent = CONFIG.name;
     }
@@ -1152,6 +1208,7 @@
 
     /* 7B. SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE (PASO 4) */
     let cloudOrdersSub = null;
+    let cloudCustomersSub = null;
     let knownCloudOrderIds = new Set();
     let cloudOrdersInitialized = false;
 
@@ -1206,6 +1263,7 @@
 
     function startAdminCloudSync() {
       if (cloudOrdersSub) { cloudOrdersSub.close(); cloudOrdersSub = null; }
+      if (cloudCustomersSub) { cloudCustomersSub.close(); cloudCustomersSub = null; }
       if (!window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) {
         updateCloudStatusUI('offline');
         return;
@@ -1237,6 +1295,21 @@
           renderKitchen();
         },
         (status) => updateCloudStatusUI(status)
+      );
+
+      cloudCustomersSub = window.TaqueriaCloud.subscribe(
+        'customers',
+        (custMap) => {
+          const arr = custMap && typeof custMap === 'object'
+            ? Object.values(custMap).filter(c => c && c.phone)
+            : [];
+          arr.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+          STATE.customers = arr;
+          const mapObj = {};
+          arr.forEach(c => { mapObj[c.phone] = c; });
+          Storage.set(STORAGE_KEYS.CUSTOMERS, mapObj);
+          renderCustomers();
+        }
       );
     }
 
@@ -1696,13 +1769,22 @@
 
       const clientName = order.deliveryInfo?.name ? escapeHtml(order.deliveryInfo.name) : 'Cliente Mostrador';
       const clientPhone = order.deliveryInfo?.phone ? escapeHtml(order.deliveryInfo.phone) : '';
+      const gps = order.deliveryInfo?.gps;
+      const gpsUrl = (gps && typeof gps.lat === 'number' && typeof gps.lng === 'number')
+        ? `https://maps.google.com/?q=${gps.lat},${gps.lng}`
+        : '';
       let addressHtml = '';
-      if (order.deliveryType === 'delivery' && order.deliveryInfo?.street) {
-        const fullAddr = `${order.deliveryInfo.street} ${order.deliveryInfo.numExt || ''}${order.deliveryInfo.numInt ? ' Int ' + order.deliveryInfo.numInt : ''}, ${order.deliveryInfo.colonia || ''}`;
+      if (order.deliveryType === 'delivery' && (order.deliveryInfo?.street || gpsUrl)) {
+        const fullAddr = order.deliveryInfo?.street
+          ? `${order.deliveryInfo.street} ${order.deliveryInfo.numExt || ''}${order.deliveryInfo.numInt ? ' Int ' + order.deliveryInfo.numInt : ''}, ${order.deliveryInfo.colonia || ''}`
+          : 'Ubicación GPS compartida';
         addressHtml = `
-          <div class="text-[10px] text-text-muted flex items-start gap-1 pt-1">
-            <i class="fa-solid fa-location-dot text-emerald-400 mt-0.5 shrink-0"></i>
-            <span class="truncate" title="${escapeHtml(fullAddr)}">${escapeHtml(fullAddr)}</span>
+          <div class="text-[10px] text-text-muted flex items-start justify-between gap-2 pt-1">
+            <div class="flex items-start gap-1 min-w-0">
+              <i class="fa-solid fa-location-dot text-emerald-400 mt-0.5 shrink-0"></i>
+              <span class="truncate" title="${escapeHtml(fullAddr)}">${escapeHtml(fullAddr)}</span>
+            </div>
+            ${gpsUrl ? `<a href="${gpsUrl}" target="_blank" rel="noopener noreferrer" class="text-accent hover:underline font-bold shrink-0"><i class="fa-solid fa-map-location-dot mr-0.5"></i>GPS</a>` : ''}
           </div>
         `;
       }
@@ -2018,6 +2100,7 @@
           <div class="flex justify-between"><span class="text-text-muted">Cliente:</span><span class="font-bold text-white">${escapeHtml(ord.deliveryInfo?.name || 'Cliente')}</span></div>
           ${ord.deliveryInfo?.phone ? `<div class="flex justify-between"><span class="text-text-muted">Tel:</span><span class="font-bold text-white">${escapeHtml(ord.deliveryInfo.phone)}</span></div>` : ''}
           ${addrFull ? `<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">Dirección:</span><span class="font-bold text-white text-right">${escapeHtml(addrFull)}</span></div>` : ''}
+          ${ord.deliveryInfo?.gps?.lat && ord.deliveryInfo?.gps?.lng ? `<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">GPS:</span><a href="https://maps.google.com/?q=${ord.deliveryInfo.gps.lat},${ord.deliveryInfo.gps.lng}" target="_blank" rel="noopener noreferrer" class="font-mono text-accent underline text-right">${ord.deliveryInfo.gps.lat.toFixed(5)}, ${ord.deliveryInfo.gps.lng.toFixed(5)}</a></div>` : ''}
           ${ord.deliveryType === 'delivery' && ord.deliveryInfo?.notes ? `<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">Ref:</span><span class="text-text-muted text-right">${escapeHtml(ord.deliveryInfo.notes)}</span></div>` : ''}
           <div class="flex justify-between"><span class="text-text-muted">Pago:</span><span class="font-bold text-white">${ord.paymentMethod === 'card' ? 'Tarjeta (Pagado)' : 'Efectivo'}</span></div>
         </div>
@@ -2060,12 +2143,84 @@
       STATE.activeTicketOrder = null;
     }
 
+    /* 12B. RENDERIZAR CLIENTES REGISTRADOS */
+    function renderCustomers() {
+      const list = STATE.customers || [];
+      const total = list.length;
+      const withGps = list.filter(c => c.gps && typeof c.gps.lat === 'number' && typeof c.gps.lng === 'number').length;
+
+      if ($('kpi-total-customers')) $('kpi-total-customers').textContent = total;
+      if ($('kpi-gps-customers')) $('kpi-gps-customers').textContent = withGps;
+      const badge = $('customers-badge-count');
+      if (badge) {
+        badge.textContent = total;
+        badge.classList.toggle('hidden', total === 0);
+      }
+
+      const grid = $('admin-customers-grid');
+      if (!grid) return;
+
+      const q = (STATE.customersSearch || '').trim().toLowerCase();
+      const filtered = list.filter(c => {
+        if (!q) return true;
+        const addr = `${c.address?.street || ''} ${c.address?.colonia || ''}`.toLowerCase();
+        return (c.name || '').toLowerCase().includes(q) || (c.phone || '').includes(q) || addr.includes(q);
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="col-span-full glass p-8 rounded-2xl text-center space-y-2 border border-dashed border-white/10">
+            <div class="w-12 h-12 rounded-2xl bg-white/5 text-text-muted flex items-center justify-center mx-auto text-xl"><i class="fa-solid fa-users-slash"></i></div>
+            <p class="text-sm font-bold text-white">${total === 0 ? 'Aún no hay clientes registrados' : 'No se encontraron coincidencias'}</p>
+            <p class="text-xs text-text-muted">Cuando las personas se registren en el menú de clientes, verás aquí su contacto y ubicación.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(c => {
+        const addrParts = [c.address?.street, c.address?.numExt, c.address?.numInt ? `Int ${c.address.numInt}` : '', c.address?.colonia ? `Col. ${c.address.colonia}` : ''].filter(Boolean).join(' ');
+        const hasGps = c.gps && typeof c.gps.lat === 'number' && typeof c.gps.lng === 'number';
+        const mapsUrl = hasGps ? `https://maps.google.com/?q=${c.gps.lat},${c.gps.lng}` : '';
+        const dateStr = new Date(c.updatedAt || c.createdAt || Date.now()).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="glass p-4 rounded-2xl border border-white/10 space-y-2.5 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-full bg-gold/20 border border-gold/40 text-gold flex items-center justify-center font-black text-xs shrink-0">${escapeHtml((c.name || 'C').charAt(0).toUpperCase())}</div>
+                <div class="min-w-0">
+                  <h3 class="text-xs font-bold text-white truncate">${escapeHtml(c.name || 'Sin nombre')}</h3>
+                  <div class="flex items-center gap-2 text-[11px] text-accent font-mono">
+                    <span>${escapeHtml(c.phone)}</span>
+                    <a href="https://wa.me/52${escapeHtml(c.phone)}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp"></i></a>
+                  </div>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${hasGps ? 'bg-success/15 text-success border border-success/30' : 'bg-white/5 text-text-muted border border-white/10'}">
+                ${hasGps ? '📍 GPS' : 'Sin GPS'}
+              </span>
+            </div>
+            <div class="text-[11px] text-text-muted space-y-1">
+              ${c.email ? `<p class="truncate"><i class="fa-regular fa-envelope mr-1 text-gold"></i>${escapeHtml(c.email)}</p>` : ''}
+              <p class="line-clamp-2"><i class="fa-solid fa-location-dot mr-1 text-emerald-400"></i>${addrParts ? escapeHtml(addrParts) : 'Sin dirección escrita'}</p>
+              ${c.address?.notes ? `<p class="text-[10px] text-sky-300/90 truncate"><i class="fa-solid fa-circle-info mr-1"></i>${escapeHtml(c.address.notes)}</p>` : ''}
+            </div>
+            <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-[10px]">
+              <span class="text-text-muted">${dateStr}</span>
+              ${hasGps ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-accent/15 hover:bg-accent/25 border border-accent/40 text-accent font-bold"><i class="fa-solid fa-map-location-dot mr-1"></i>Ver en Maps</a>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     /* 13. RENDERIZAR TODAS LAS VISTAS */
     function renderAllViews() {
       renderDishes();
       renderSlides();
       populateSettingsForm();
       renderKitchen();
+      renderCustomers();
     }
 
     /* 14. INICIALIZACIÓN DE EVENTOS */
@@ -2115,7 +2270,8 @@
         { id: 'nav-tab-catalog', view: 'view-catalog' },
         { id: 'nav-tab-carousel', view: 'view-carousel' },
         { id: 'nav-tab-settings', view: 'view-settings' },
-        { id: 'nav-tab-kitchen', view: 'view-kitchen' }
+        { id: 'nav-tab-kitchen', view: 'view-kitchen' },
+        { id: 'nav-tab-customers', view: 'view-customers' }
       ];
 
       tabs.forEach(t => {
@@ -2127,12 +2283,18 @@
               btn.className = 'admin-tab-btn px-3.5 py-2 rounded-xl bg-primary text-white flex items-center gap-2 shrink-0 transition-all shadow-md';
               view.classList.remove('hidden');
               if (t.id === 'nav-tab-kitchen') renderKitchen();
+              if (t.id === 'nav-tab-customers') renderCustomers();
             } else {
               btn.className = 'admin-tab-btn px-3.5 py-2 rounded-xl text-text-muted hover:text-white hover:bg-white/5 flex items-center gap-2 shrink-0 transition-all';
               view.classList.add('hidden');
             }
           });
         });
+      });
+
+      $('admin-customers-search')?.addEventListener('input', e => {
+        STATE.customersSearch = e.target.value;
+        renderCustomers();
       });
 
       // Filtros de Catálogo
@@ -2569,6 +2731,10 @@
           loadData();
           renderKitchen();
         }
+        if (e.key === STORAGE_KEYS.CUSTOMERS) {
+          loadData();
+          renderCustomers();
+        }
       });
     }
 
@@ -2587,6 +2753,9 @@
           } else if (msg.type === 'ORDER_UPDATED' || msg.type === 'ORDERS_CHANGED' || msg.type === 'ORDER_CANCELLED') {
             loadData();
             renderKitchen();
+          } else if (msg.type === 'CUSTOMER_UPDATED') {
+            loadData();
+            renderCustomers();
           }
         }
       };
