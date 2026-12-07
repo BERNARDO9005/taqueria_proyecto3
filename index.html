@@ -60,6 +60,11 @@
         </div>
       </div>
       <div class="flex items-center gap-2 order-2 sm:order-3 shrink-0">
+        <button type="button" id="btn-open-account" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-bg-card hover:bg-bg-card-hover border border-white/10 flex items-center gap-1.5 text-xs font-semibold text-white shadow active:scale-95 transition-transform" title="Registrarse o ver mi cuenta">
+          <i class="fa-solid fa-user-plus text-accent text-xs" id="account-btn-icon"></i>
+          <span id="account-btn-label" class="max-w-[92px] truncate">Registrarse</span>
+          <span id="account-gps-dot" class="hidden w-2 h-2 rounded-full bg-success shrink-0" title="Ubicación GPS activa"></span>
+        </button>
         <button id="btn-open-cart" class="relative px-3 py-1.5 rounded-full bg-primary hover:bg-primary-hover border border-white/10 flex items-center gap-1.5 text-xs font-semibold text-white shadow active:scale-95 transition-transform">
           <i class="fa-solid fa-basket-shopping text-xs"></i>
           <span class="hidden sm:inline">Carrito</span>
@@ -104,6 +109,26 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <label for="home-table-number" class="text-[10px] text-text-muted font-semibold">Mesa:</label>
           <input type="number" id="home-table-number" min="1" max="99" value="1" class="in-fld w-14 py-1 text-center font-bold text-gold">
+        </div>
+      </div>
+      <div id="location-access-bar" class="rounded-xl bg-bg-page/60 border border-white/10 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <div id="home-gps-icon-wrap" class="w-7 h-7 rounded-lg bg-accent/15 text-accent flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-location-dot text-xs"></i>
+          </div>
+          <div class="min-w-0">
+            <p id="home-gps-title" class="font-bold text-white truncate">Ubicación para entregas: Sin activar</p>
+            <p id="home-gps-subtitle" class="text-[10px] text-text-muted truncate">Permite el acceso a tu ubicación para autocompletar tu dirección y agilizar tu pedido.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btn-home-gps" class="px-2.5 py-1.5 rounded-lg bg-accent/15 hover:bg-accent/25 border border-accent/40 text-accent font-semibold text-[11px] flex items-center gap-1.5 transition-colors">
+            <i class="fa-solid fa-location-crosshairs text-[11px]"></i>
+            <span id="home-gps-btn-label">Permitir ubicación</span>
+          </button>
+          <a id="home-gps-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-emerald-400 text-[11px] font-semibold" title="Ver ubicación en Google Maps">
+            <i class="fa-solid fa-map-location-dot"></i>
+          </a>
         </div>
       </div>
     </section>
@@ -443,6 +468,167 @@
     </div>
   </div>
 
+  <!-- Customer Registration & Location Modal -->
+  <div id="modal-account" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="bg-bg-card border border-white/10 w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs">
+      <div class="px-4 py-3 border-b border-white/10 bg-bg-surface/90 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-accent/20 text-accent flex items-center justify-center"><i class="fa-solid fa-user-check"></i></div>
+          <div>
+            <h2 id="account-modal-title" class="text-xs font-bold text-white">Registro y Ubicación del Cliente</h2>
+            <p class="text-[10px] text-text-muted">Guarda tus datos y ubicación para pedir más rápido</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-account" class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/10 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-3">
+        <!-- Vista cuando NO hay sesión iniciada -->
+        <div id="account-auth-view" class="space-y-3">
+          <div class="grid grid-cols-2 gap-1.5 bg-bg-page/70 p-1 rounded-xl border border-white/10">
+            <button type="button" id="acc-tab-register" class="py-1.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1.5 shadow text-[11px]">
+              <i class="fa-solid fa-user-plus text-[10px]"></i> Registrarse
+            </button>
+            <button type="button" id="acc-tab-login" class="py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1.5 text-[11px]">
+              <i class="fa-solid fa-right-to-bracket text-[10px]"></i> Ya tengo cuenta
+            </button>
+          </div>
+
+          <!-- Formulario de Registro / Edición -->
+          <form id="form-account-register" class="space-y-2.5" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="acc-name" class="block font-medium text-text-muted mb-0.5 text-[11px]">Nombre completo *</label>
+                <input type="text" id="acc-name" placeholder="Ej. Ana López" class="in-fld">
+                <p id="err-acc-name" class="text-error text-[10px] hidden"></p>
+              </div>
+              <div>
+                <label for="acc-phone" class="block font-medium text-text-muted mb-0.5 text-[11px]">Teléfono (10 dígitos) *</label>
+                <input type="tel" id="acc-phone" maxlength="10" placeholder="5512345678" class="in-fld">
+                <p id="err-acc-phone" class="text-error text-[10px] hidden"></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="acc-email" class="block font-medium text-text-muted mb-0.5 text-[11px]">Correo (opcional)</label>
+                <input type="email" id="acc-email" placeholder="ana@correo.com" class="in-fld">
+                <p id="err-acc-email" class="text-error text-[10px] hidden"></p>
+              </div>
+              <div>
+                <label for="acc-pin" class="block font-medium text-text-muted mb-0.5 text-[11px]">PIN de 4 dígitos (opcional)</label>
+                <input type="password" id="acc-pin" maxlength="4" inputmode="numeric" placeholder="Ej. 1234" class="in-fld">
+                <p id="err-acc-pin" class="text-error text-[10px] hidden"></p>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-white/10 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-white text-[11px]"><i class="fa-solid fa-location-dot text-accent mr-1"></i> Ubicación y Dirección</span>
+                <a id="acc-gps-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[10px] text-emerald-400 hover:underline font-semibold">
+                  <i class="fa-solid fa-map-location-dot mr-0.5"></i> Ver en Maps
+                </a>
+              </div>
+              <button type="button" id="btn-acc-gps" class="w-full py-2 px-3 rounded-xl bg-bg-surface hover:bg-slate-800 border border-accent/40 text-accent font-semibold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-location-crosshairs text-xs"></i>
+                <span id="acc-gps-btn-label">Permitir acceso a mi ubicación (GPS)</span>
+              </button>
+              <div id="acc-gps-status" class="hidden p-1.5 rounded-lg border text-[10px]"></div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div class="col-span-2">
+                  <label for="acc-street" class="block font-medium text-text-muted mb-0.5 text-[11px]">Calle</label>
+                  <input type="text" id="acc-street" placeholder="Av. Revolución" class="in-fld">
+                </div>
+                <div>
+                  <label for="acc-num-ext" class="block font-medium text-text-muted mb-0.5 text-[11px]">No. Ext</label>
+                  <input type="text" id="acc-num-ext" placeholder="123" class="in-fld">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="acc-num-int" class="block font-medium text-text-muted mb-0.5 text-[11px]">No. Int (Opcional)</label>
+                  <input type="text" id="acc-num-int" placeholder="Depto 4B" class="in-fld">
+                </div>
+                <div>
+                  <label for="acc-colonia" class="block font-medium text-text-muted mb-0.5 text-[11px]">Colonia</label>
+                  <input type="text" id="acc-colonia" placeholder="Escandón" class="in-fld">
+                </div>
+              </div>
+              <div>
+                <label for="acc-notes" class="block font-medium text-text-muted mb-0.5 text-[11px]">Referencias de entrega</label>
+                <input type="text" id="acc-notes" maxlength="200" placeholder="Ej. Portón café, entre calles..." class="in-fld">
+              </div>
+            </div>
+
+            <label class="flex items-start gap-2 p-2 rounded-xl bg-bg-surface/60 border border-white/10 cursor-pointer">
+              <input type="checkbox" id="acc-consent" checked class="mt-0.5 accent-primary rounded">
+              <span class="text-[10px] text-text-muted leading-snug">Autorizo guardar mis datos y mi ubicación GPS para agilizar futuras entregas en esta taquería.</span>
+            </label>
+
+            <button type="submit" id="btn-acc-submit" class="w-full btn-p py-2.5 text-xs">
+              <i class="fa-solid fa-check"></i> <span id="acc-submit-label">Crear mi cuenta</span>
+            </button>
+          </form>
+
+          <!-- Formulario de Inicio de Sesión -->
+          <form id="form-account-login" class="hidden space-y-3" novalidate>
+            <p class="text-[11px] text-text-muted">Ingresa el teléfono con el que te registraste para recuperar tu dirección y ubicación.</p>
+            <div>
+              <label for="login-phone" class="block font-medium text-text-muted mb-0.5 text-[11px]">Teléfono (10 dígitos) *</label>
+              <input type="tel" id="login-phone" maxlength="10" placeholder="5512345678" class="in-fld">
+            </div>
+            <div>
+              <label for="login-pin" class="block font-medium text-text-muted mb-0.5 text-[11px]">PIN de 4 dígitos (si configuraste uno)</label>
+              <input type="password" id="login-pin" maxlength="4" inputmode="numeric" placeholder="••••" class="in-fld">
+            </div>
+            <p id="err-login" class="text-error text-[10px] hidden"></p>
+            <button type="submit" id="btn-login-submit" class="w-full btn-p py-2.5 text-xs">
+              <i class="fa-solid fa-right-to-bracket"></i> Entrar a mi cuenta
+            </button>
+          </form>
+        </div>
+
+        <!-- Vista de Perfil Activo -->
+        <div id="account-profile-view" class="hidden space-y-3">
+          <div class="p-3 rounded-xl bg-bg-surface/80 border border-white/10 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gold/20 border border-gold/40 text-gold flex items-center justify-center font-black text-sm shrink-0" id="profile-avatar">C</div>
+            <div class="min-w-0 flex-1">
+              <h3 id="profile-name" class="text-sm font-bold text-white truncate">Cliente</h3>
+              <p id="profile-phone" class="text-[11px] text-accent font-mono"></p>
+              <p id="profile-email" class="text-[10px] text-text-muted truncate"></p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-success/15 text-success border border-success/30 text-[10px] font-bold shrink-0">Registrado</span>
+          </div>
+
+          <div class="p-3 rounded-xl bg-bg-surface/50 border border-white/10 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white text-[11px]"><i class="fa-solid fa-location-dot text-emerald-400 mr-1"></i> Dirección y Ubicación</span>
+              <a id="profile-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[10px] text-emerald-400 hover:underline font-semibold">
+                <i class="fa-solid fa-map-location-dot mr-0.5"></i> Ver en Maps
+              </a>
+            </div>
+            <p id="profile-address" class="text-[11px] text-text-muted leading-relaxed">Sin dirección guardada</p>
+            <p id="profile-gps-text" class="text-[10px] text-text-muted"></p>
+            <button type="button" id="btn-profile-gps" class="w-full py-2 px-3 rounded-xl bg-accent/15 hover:bg-accent/25 border border-accent/40 text-accent font-semibold flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-location-crosshairs text-xs"></i>
+              <span id="profile-gps-btn-label">Actualizar mi ubicación (GPS)</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" id="btn-edit-profile" class="py-2 px-3 rounded-xl bg-bg-surface hover:bg-slate-800 border border-white/10 text-white font-semibold flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-pen-to-square text-gold"></i> Editar datos
+            </button>
+            <button type="button" id="btn-logout-account" class="py-2 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-error font-semibold flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     /* 1. CONFIG */
     let CONFIG = {
@@ -478,6 +664,7 @@
 
     const STATE = {
       menu: [...DEFAULT_CATALOG], slides: [...DEFAULT_SLIDES], cart: [], activeOrder: null,
+      customer: null, accountEditMode: false,
       searchQuery: '', activeCategory: 'Tacos', slideIndex: 0, slideTimer: null,
       customizerItem: null, editingCartIndex: null, deliveryType: 'delivery',
       paymentMethod: 'card', gpsCoords: null, trackerTimer: null, dialogCallback: null
@@ -491,7 +678,9 @@
       CONFIG: 'taqueria:v1:config',
       DELIVERY: 'taqueria:v1:delivery',
       ORDER: 'taqueria:v1:order',
-      ORDERS: 'taqueria:v1:orders'
+      ORDERS: 'taqueria:v1:orders',
+      CUSTOMER: 'taqueria:v1:customer',
+      CUSTOMERS: 'taqueria:v1:customers'
     };
 
     let clientOrdersChannel = null;
@@ -559,7 +748,7 @@
     function lockScroll(lock) {
       if (lock) document.body.classList.add('modal-open');
       else {
-        const any = ['modal-customizer', 'slideover-cart', 'modal-checkout', 'modal-tracker', 'custom-dialog']
+        const any = ['modal-customizer', 'slideover-cart', 'modal-checkout', 'modal-tracker', 'modal-account', 'custom-dialog']
           .some(id => $(id) && !$(id).classList.contains('hidden'));
         if (!any) document.body.classList.remove('modal-open');
       }
@@ -898,18 +1087,24 @@
       if (!STATE.cart.length) return;
       closeCart();
       const saved = Storage.get(STORAGE_KEYS.DELIVERY) || {};
-      $('del-name').value = saved.name || '';
-      $('del-phone').value = saved.phone || '';
+      const cust = STATE.customer || {};
+      const addr = cust.address || {};
+      $('del-name').value = saved.name || cust.name || '';
+      $('del-phone').value = saved.phone || cust.phone || '';
       $('del-table-number').value = saved.tableNumber || '1';
-      $('del-street').value = saved.street || '';
-      $('del-num-ext').value = saved.numExt || '';
-      $('del-num-int').value = saved.numInt || '';
-      $('del-colonia').value = saved.colonia || '';
-      $('del-notes').value = saved.notes || '';
+      $('del-street').value = saved.street || addr.street || '';
+      $('del-num-ext').value = saved.numExt || addr.numExt || '';
+      $('del-num-int').value = saved.numInt || addr.numInt || '';
+      $('del-colonia').value = saved.colonia || addr.colonia || '';
+      $('del-notes').value = saved.notes || addr.notes || '';
+      if (!STATE.gpsCoords && (saved.gps || cust.gps)) {
+        STATE.gpsCoords = saved.gps || cust.gps;
+      }
 
       setDeliveryType(STATE.deliveryType || saved.type || 'delivery');
       setPaymentMethod(STATE.paymentMethod || 'card');
       setCheckoutStep(1);
+      syncLocationUI();
       $('modal-checkout').classList.remove('hidden');
       lockScroll(true);
     }
@@ -1022,7 +1217,8 @@
           tableNumber: STATE.deliveryType === 'table' ? String(parseInt(tableVal, 10)) : '',
           street: $('del-street').value.trim(), numExt: $('del-num-ext').value.trim(),
           numInt: $('del-num-int').value.trim(), colonia: $('del-colonia').value.trim(),
-          notes: $('del-notes').value.trim()
+          notes: $('del-notes').value.trim(),
+          gps: STATE.gpsCoords || null
         });
         updateTableModeBanner();
       }
@@ -1079,6 +1275,7 @@
       }
 
       const del = Storage.get(STORAGE_KEYS.DELIVERY) || {};
+      if (STATE.gpsCoords && !del.gps) del.gps = STATE.gpsCoords;
       const orderId = 'TBT-' + Math.floor(1000 + Math.random() * 9000);
       const order = {
         id: orderId,
@@ -1086,6 +1283,7 @@
         updatedAt: Date.now(),
         stage: 1,
         status: 'new',
+        customerId: STATE.customer?.phone || null,
         items: [...STATE.cart],
         deliveryType: STATE.deliveryType,
         paymentMethod: STATE.paymentMethod,
@@ -1168,8 +1366,13 @@
         mapsBtn.classList.add('hidden');
       } else {
         mapsBtn.classList.remove('hidden');
-        const dest = encodeURIComponent(ord.deliveryType === 'delivery' ? `${ord.deliveryInfo.street} ${ord.deliveryInfo.numExt}, ${ord.deliveryInfo.colonia}, CDMX` : CONFIG.address);
-        mapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${dest}`;
+        const gps = ord.deliveryInfo?.gps;
+        if (ord.deliveryType === 'delivery' && gps && typeof gps.lat === 'number' && typeof gps.lng === 'number') {
+          mapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${gps.lat},${gps.lng}`;
+        } else {
+          const dest = encodeURIComponent(ord.deliveryType === 'delivery' ? `${ord.deliveryInfo.street} ${ord.deliveryInfo.numExt}, ${ord.deliveryInfo.colonia}` : CONFIG.address);
+          mapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${dest}`;
+        }
       }
 
       if (CONFIG.whatsappNumber) {
@@ -1180,6 +1383,9 @@
         if (ord.deliveryType === 'delivery' && ord.deliveryInfo?.street) {
           msg += `*Dirección:* ${ord.deliveryInfo.street} ${ord.deliveryInfo.numExt || ''}, Col. ${ord.deliveryInfo.colonia || ''}\n`;
           if (ord.deliveryInfo.notes) msg += `*Ref:* ${ord.deliveryInfo.notes}\n`;
+          if (ord.deliveryInfo.gps?.lat && ord.deliveryInfo.gps?.lng) {
+            msg += `*Ubicación GPS:* https://maps.google.com/?q=${ord.deliveryInfo.gps.lat},${ord.deliveryInfo.gps.lng}\n`;
+          }
         }
         msg += `*Pago:* ${ord.paymentMethod === 'card' ? 'Tarjeta' : 'Efectivo'}${ord.paymentMethod === 'cash' && ord.cashPaid ? ` (Paga con ${formatMoney(ord.cashPaid)})` : ''}\n`;
         msg += `*Total:* ${formatMoney(ord.total)}\n\n*Detalle del pedido:*\n`;
@@ -1284,26 +1490,407 @@
       showToast('Listo para un nuevo pedido', 'info');
     }
 
-    function requestGPS() {
-      const btn = $('btn-use-gps'), st = $('gps-status');
-      if (!navigator.geolocation) { showToast('Tu navegador no soporta GPS', 'error'); return; }
-      btn.disabled = true; $('gps-btn-label').textContent = 'Obteniendo ubicación...';
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          STATE.gpsCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          btn.disabled = false; $('gps-btn-label').textContent = 'Ubicación GPS obtenida ✓';
+    function buildMapsUrl(gps) {
+      if (!gps || typeof gps.lat !== 'number' || typeof gps.lng !== 'number') return '';
+      return `https://www.google.com/maps/search/?api=1&query=${gps.lat},${gps.lng}`;
+    }
+
+    function formatCustomerAddress(addr) {
+      if (!addr) return '';
+      const line1 = [addr.street, addr.numExt, addr.numInt ? `Int ${addr.numInt}` : ''].filter(Boolean).join(' ');
+      const line2 = addr.colonia ? `Col. ${addr.colonia}` : '';
+      return [line1, line2].filter(Boolean).join(', ');
+    }
+
+    function syncLocationUI() {
+      const gps = STATE.gpsCoords;
+      const hasGps = !!(gps && typeof gps.lat === 'number' && typeof gps.lng === 'number');
+      const mapsUrl = hasGps ? buildMapsUrl(gps) : '';
+      const coordsText = hasGps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : '';
+
+      // 1. Header dot
+      const dot = $('account-gps-dot');
+      if (dot) dot.classList.toggle('hidden', !hasGps);
+
+      // 2. Home location access bar
+      const iconWrap = $('home-gps-icon-wrap');
+      const homeTitle = $('home-gps-title');
+      const homeSub = $('home-gps-subtitle');
+      const homeBtnLbl = $('home-gps-btn-label');
+      const homeMaps = $('home-gps-maps-link');
+      if (homeTitle && homeSub && homeBtnLbl) {
+        if (hasGps) {
+          const saved = Storage.get(STORAGE_KEYS.DELIVERY) || {};
+          const addrLabel = gps.label || formatCustomerAddress(saved) || formatCustomerAddress(STATE.customer?.address);
+          if (iconWrap) iconWrap.className = 'w-7 h-7 rounded-lg bg-success/20 text-success flex items-center justify-center shrink-0';
+          homeTitle.textContent = addrLabel ? `Ubicación activa: ${addrLabel}` : `Ubicación GPS activa (${coordsText})`;
+          homeSub.textContent = `Coordenadas listas para tu entrega (${coordsText})`;
+          homeBtnLbl.textContent = 'Actualizar GPS';
+          if (homeMaps) { homeMaps.href = mapsUrl; homeMaps.classList.remove('hidden'); }
+        } else {
+          if (iconWrap) iconWrap.className = 'w-7 h-7 rounded-lg bg-accent/15 text-accent flex items-center justify-center shrink-0';
+          homeTitle.textContent = 'Ubicación para entregas: Sin activar';
+          homeSub.textContent = 'Permite el acceso a tu ubicación para autocompletar tu dirección y agilizar tu pedido.';
+          homeBtnLbl.textContent = 'Permitir ubicación';
+          if (homeMaps) homeMaps.classList.add('hidden');
+        }
+      }
+
+      // 3. Checkout GPS status
+      const st = $('gps-status'), cLbl = $('gps-btn-label');
+      if (st && cLbl) {
+        if (hasGps) {
+          cLbl.textContent = 'Ubicación GPS obtenida ✓';
           st.className = 'p-1.5 rounded-lg border bg-success/10 border-success/30 text-success text-[10px] block';
-          st.textContent = `Coordenadas: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
-          if (!$('del-colonia').value) $('del-colonia').value = 'Ubicación GPS';
-          showToast('GPS activado', 'success');
+          st.innerHTML = `Coordenadas: ${coordsText} • <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="underline font-bold">Ver en Maps</a>`;
+        } else {
+          cLbl.textContent = 'Usar mi ubicación actual (GPS)';
+          st.className = 'hidden p-1.5 rounded-lg border text-[10px]';
+        }
+      }
+
+      // 4. Account modal GPS status & links
+      const accSt = $('acc-gps-status'), accLbl = $('acc-gps-btn-label'), accMaps = $('acc-gps-maps-link');
+      if (accSt && accLbl) {
+        if (hasGps) {
+          accLbl.textContent = 'Ubicación GPS activada ✓ (Actualizar)';
+          accSt.className = 'p-1.5 rounded-lg border bg-success/10 border-success/30 text-success text-[10px] block';
+          accSt.textContent = `Ubicación guardada: ${coordsText}${gps.label ? ' • ' + gps.label : ''}`;
+          if (accMaps) { accMaps.href = mapsUrl; accMaps.classList.remove('hidden'); }
+        } else {
+          accLbl.textContent = 'Permitir acceso a mi ubicación (GPS)';
+          accSt.className = 'hidden p-1.5 rounded-lg border text-[10px]';
+          if (accMaps) accMaps.classList.add('hidden');
+        }
+      }
+
+      // 5. Profile view GPS status
+      const profGps = $('profile-gps-text'), profMaps = $('profile-maps-link');
+      if (profGps) {
+        profGps.textContent = hasGps ? `GPS activo: ${coordsText}` : 'Aún no has compartido tu ubicación GPS.';
+      }
+      if (profMaps) {
+        if (hasGps) { profMaps.href = mapsUrl; profMaps.classList.remove('hidden'); }
+        else profMaps.classList.add('hidden');
+      }
+    }
+
+    async function reverseGeocodeCoords(lat, lng) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 4000) : null;
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=es`,
+          controller ? { signal: controller.signal } : undefined
+        );
+        if (!res.ok) return null;
+        const data = await res.json();
+        const a = data && data.address ? data.address : {};
+        return {
+          street: a.road || a.pedestrian || a.residential || '',
+          numExt: a.house_number || '',
+          colonia: a.suburb || a.neighbourhood || a.quarter || a.city_district || a.town || a.city || '',
+          label: [a.road, a.house_number, a.suburb || a.neighbourhood].filter(Boolean).join(', ')
+        };
+      } catch (e) {
+        return null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    function applyAddressFields(geo, forceFill = false) {
+      const pairs = [
+        ['del-street', 'acc-street', geo?.street || ''],
+        ['del-num-ext', 'acc-num-ext', geo?.numExt || ''],
+        ['del-colonia', 'acc-colonia', geo?.colonia || 'Ubicación GPS']
+      ];
+      pairs.forEach(([delId, accId, val]) => {
+        if (!val) return;
+        const delEl = $(delId), accEl = $(accId);
+        if (delEl && (forceFill || !delEl.value.trim())) delEl.value = val;
+        if (accEl && (forceFill || !accEl.value.trim())) accEl.value = val;
+      });
+    }
+
+    function persistGpsEverywhere(gps, geo) {
+      const savedDel = Storage.get(STORAGE_KEYS.DELIVERY) || {};
+      const nextDel = {
+        ...savedDel,
+        street: savedDel.street || geo?.street || '',
+        numExt: savedDel.numExt || geo?.numExt || '',
+        colonia: savedDel.colonia || geo?.colonia || 'Ubicación GPS',
+        gps
+      };
+      Storage.set(STORAGE_KEYS.DELIVERY, nextDel);
+
+      if (STATE.customer) {
+        const curAddr = STATE.customer.address || {};
+        STATE.customer = {
+          ...STATE.customer,
+          gps,
+          address: {
+            ...curAddr,
+            street: curAddr.street || geo?.street || '',
+            numExt: curAddr.numExt || geo?.numExt || '',
+            colonia: curAddr.colonia || geo?.colonia || 'Ubicación GPS'
+          },
+          updatedAt: Date.now()
+        };
+        saveCustomerRecord(STATE.customer, false);
+      }
+    }
+
+    function requestGPS(triggerBtn = null, triggerLabelEl = null, errorStatusEl = null) {
+      if (!navigator.geolocation) { showToast('Tu navegador no soporta ubicación GPS', 'error'); return; }
+      const btn = triggerBtn || $('btn-use-gps');
+      const lbl = triggerLabelEl || $('gps-btn-label');
+      const prevText = lbl ? lbl.textContent : '';
+      if (btn) btn.disabled = true;
+      if (lbl) lbl.textContent = 'Obteniendo ubicación...';
+
+      navigator.geolocation.getCurrentPosition(
+        async pos => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const gps = {
+            lat,
+            lng,
+            accuracy: Math.round(pos.coords.accuracy || 0),
+            mapsUrl: `https://maps.google.com/?q=${lat},${lng}`,
+            updatedAt: Date.now()
+          };
+          STATE.gpsCoords = gps;
+          if (btn) btn.disabled = false;
+          syncLocationUI();
+
+          const geo = await reverseGeocodeCoords(lat, lng);
+          if (geo && geo.label) {
+            gps.label = geo.label;
+            STATE.gpsCoords = gps;
+          }
+          applyAddressFields(geo, false);
+          persistGpsEverywhere(gps, geo);
+          syncLocationUI();
+          syncAccountUI();
+          showToast('Ubicación activada correctamente', 'success');
         },
         err => {
-          btn.disabled = false; $('gps-btn-label').textContent = 'Usar mi ubicación actual (GPS)';
-          st.className = 'p-1.5 rounded-lg border bg-error/10 border-error/30 text-error text-[10px] block';
-          st.textContent = 'Permiso denegado o error de GPS. Por favor escribe tu dirección.';
+          if (btn) btn.disabled = false;
+          if (lbl && prevText) lbl.textContent = prevText;
+          const msg = err && err.code === 1
+            ? 'Permiso de ubicación denegado. Actívalo en el navegador o escribe tu dirección.'
+            : 'No se pudo obtener tu ubicación GPS. Intenta de nuevo o escribe tu dirección.';
+          const st = errorStatusEl || $('gps-status');
+          if (st) {
+            st.className = 'p-1.5 rounded-lg border bg-error/10 border-error/30 text-error text-[10px] block';
+            st.textContent = msg;
+          }
+          showToast('No se pudo acceder a la ubicación', 'error');
         },
-        { enableHighAccuracy: true, timeout: 8000 }
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
       );
+    }
+
+    /* 8B. REGISTRO Y PERFIL DE CLIENTE */
+    function getLocalCustomersMap() {
+      const map = Storage.get(STORAGE_KEYS.CUSTOMERS);
+      return (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+    }
+
+    function saveCustomerRecord(customer, notifyToast = true) {
+      if (!customer || !customer.phone) return;
+      const clean = { ...customer, updatedAt: Date.now() };
+      STATE.customer = clean;
+      Storage.set(STORAGE_KEYS.CUSTOMER, clean);
+
+      const all = getLocalCustomersMap();
+      all[clean.phone] = clean;
+      Storage.set(STORAGE_KEYS.CUSTOMERS, all);
+
+      // También sincronizar en DELIVERY para autocompletar checkout al instante
+      const savedDel = Storage.get(STORAGE_KEYS.DELIVERY) || {};
+      Storage.set(STORAGE_KEYS.DELIVERY, {
+        ...savedDel,
+        name: clean.name,
+        phone: clean.phone,
+        street: clean.address?.street || savedDel.street || '',
+        numExt: clean.address?.numExt || savedDel.numExt || '',
+        numInt: clean.address?.numInt || savedDel.numInt || '',
+        colonia: clean.address?.colonia || savedDel.colonia || '',
+        notes: clean.address?.notes || savedDel.notes || '',
+        gps: clean.gps || STATE.gpsCoords || savedDel.gps || null
+      });
+
+      if (clientOrdersChannel) {
+        try { clientOrdersChannel.postMessage({ type: 'CUSTOMER_UPDATED', customer: clean }); } catch (e) {}
+      }
+      if (window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) {
+        window.TaqueriaCloud.put(`customers/${clean.phone}`, clean).catch(() => {});
+      }
+      syncAccountUI();
+      if (notifyToast) showToast(`¡Bienvenido, ${clean.name.split(' ')[0]}! Datos guardados`, 'success');
+    }
+
+    function syncAccountUI() {
+      const c = STATE.customer;
+      const lbl = $('account-btn-label'), icon = $('account-btn-icon');
+      if (lbl && icon) {
+        if (c && c.name) {
+          lbl.textContent = c.name.split(' ')[0];
+          icon.className = 'fa-solid fa-circle-user text-gold text-xs';
+        } else {
+          lbl.textContent = 'Registrarse';
+          icon.className = 'fa-solid fa-user-plus text-accent text-xs';
+        }
+      }
+
+      const authView = $('account-auth-view'), profView = $('account-profile-view');
+      if (!authView || !profView) return;
+      if (c && !STATE.accountEditMode) {
+        authView.classList.add('hidden');
+        profView.classList.remove('hidden');
+        $('profile-avatar').textContent = (c.name || 'C').trim().charAt(0).toUpperCase();
+        $('profile-name').textContent = c.name || 'Cliente';
+        $('profile-phone').textContent = c.phone || '';
+        $('profile-email').textContent = c.email || 'Sin correo registrado';
+        const addrStr = formatCustomerAddress(c.address);
+        $('profile-address').textContent = addrStr ? `${addrStr}${c.address?.notes ? ' • ' + c.address.notes : ''}` : 'Sin dirección escrita aún';
+      } else {
+        authView.classList.remove('hidden');
+        profView.classList.add('hidden');
+      }
+      syncLocationUI();
+    }
+
+    function setAccountAuthTab(tab) {
+      const isReg = tab === 'register';
+      const active = 'py-1.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1.5 shadow text-[11px]';
+      const idle = 'py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1.5 text-[11px]';
+      $('acc-tab-register').className = isReg ? active : idle;
+      $('acc-tab-login').className = !isReg ? active : idle;
+      $('form-account-register').classList.toggle('hidden', !isReg);
+      $('form-account-login').classList.toggle('hidden', isReg);
+      $('err-login').classList.add('hidden');
+    }
+
+    function populateAccountForm(c = null) {
+      const src = c || STATE.customer || {};
+      const addr = src.address || {};
+      const savedDel = Storage.get(STORAGE_KEYS.DELIVERY) || {};
+      $('acc-name').value = src.name || savedDel.name || '';
+      $('acc-phone').value = src.phone || savedDel.phone || '';
+      $('acc-email').value = src.email || '';
+      $('acc-pin').value = src.pin || '';
+      $('acc-street').value = addr.street || savedDel.street || '';
+      $('acc-num-ext').value = addr.numExt || savedDel.numExt || '';
+      $('acc-num-int').value = addr.numInt || savedDel.numInt || '';
+      $('acc-colonia').value = addr.colonia || savedDel.colonia || '';
+      $('acc-notes').value = addr.notes || savedDel.notes || '';
+      $('acc-submit-label').textContent = c ? 'Guardar cambios' : 'Crear mi cuenta';
+      ['err-acc-name', 'err-acc-phone', 'err-acc-email', 'err-acc-pin'].forEach(id => $(id)?.classList.add('hidden'));
+    }
+
+    function openAccountModal(defaultTab = 'register') {
+      STATE.accountEditMode = false;
+      populateAccountForm(STATE.customer);
+      setAccountAuthTab(defaultTab);
+      syncAccountUI();
+      $('modal-account').classList.remove('hidden');
+      lockScroll(true);
+    }
+
+    function closeAccountModal() {
+      STATE.accountEditMode = false;
+      $('modal-account').classList.add('hidden');
+      lockScroll(false);
+    }
+
+    function submitAccountRegister(e) {
+      e.preventDefault();
+      const name = $('acc-name').value.trim();
+      const phone = $('acc-phone').value.replace(/\D/g, '');
+      const email = $('acc-email').value.trim();
+      const pin = $('acc-pin').value.replace(/\D/g, '');
+
+      let ok = true;
+      const errN = $('err-acc-name'), errP = $('err-acc-phone'), errE = $('err-acc-email'), errPin = $('err-acc-pin');
+      if (!name) { errN.textContent = 'Ingresa tu nombre completo'; errN.classList.remove('hidden'); ok = false; } else errN.classList.add('hidden');
+      if (phone.length !== 10) { errP.textContent = 'El teléfono debe tener 10 dígitos'; errP.classList.remove('hidden'); ok = false; } else errP.classList.add('hidden');
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errE.textContent = 'Correo inválido'; errE.classList.remove('hidden'); ok = false; } else errE.classList.add('hidden');
+      if (pin && pin.length !== 4) { errPin.textContent = 'El PIN debe ser de 4 dígitos o dejarse vacío'; errPin.classList.remove('hidden'); ok = false; } else errPin.classList.add('hidden');
+      if (!$('acc-consent').checked) { showToast('Marca la casilla de autorización para guardar tu registro', 'error'); return; }
+      if (!ok) return;
+
+      const existing = STATE.customer && STATE.customer.phone === phone ? STATE.customer : getLocalCustomersMap()[phone];
+      const customer = {
+        id: phone,
+        name,
+        phone,
+        email,
+        pin: pin || '',
+        consentAt: existing?.consentAt || Date.now(),
+        createdAt: existing?.createdAt || Date.now(),
+        updatedAt: Date.now(),
+        gps: STATE.gpsCoords || existing?.gps || null,
+        address: {
+          street: $('acc-street').value.trim(),
+          numExt: $('acc-num-ext').value.trim(),
+          numInt: $('acc-num-int').value.trim(),
+          colonia: $('acc-colonia').value.trim(),
+          notes: $('acc-notes').value.trim()
+        }
+      };
+
+      STATE.accountEditMode = false;
+      saveCustomerRecord(customer, true);
+      closeAccountModal();
+    }
+
+    async function submitAccountLogin(e) {
+      e.preventDefault();
+      const phone = $('login-phone').value.replace(/\D/g, '');
+      const pin = $('login-pin').value.replace(/\D/g, '');
+      const err = $('err-login');
+      if (phone.length !== 10) {
+        err.textContent = 'Ingresa tu teléfono de 10 dígitos';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      let found = getLocalCustomersMap()[phone] || null;
+      if (!found && window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) {
+        const btn = $('btn-login-submit');
+        btn.disabled = true;
+        try {
+          found = await window.TaqueriaCloud.get(`customers/${phone}`);
+        } catch (ex) {}
+        btn.disabled = false;
+      }
+
+      if (!found || !found.phone) {
+        err.textContent = 'No encontramos una cuenta con ese teléfono. Regístrate en la otra pestaña.';
+        err.classList.remove('hidden');
+        return;
+      }
+      if (found.pin && found.pin !== pin) {
+        err.textContent = 'El PIN es incorrecto.';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      err.classList.add('hidden');
+      if (found.gps) STATE.gpsCoords = found.gps;
+      saveCustomerRecord(found, true);
+      closeAccountModal();
+    }
+
+    function logoutCustomer() {
+      STATE.customer = null;
+      STATE.accountEditMode = false;
+      Storage.remove(STORAGE_KEYS.CUSTOMER);
+      syncAccountUI();
+      showToast('Sesión cerrada', 'info');
     }
 
     /* 9. CONFIG & CATALOG LOADING */
@@ -1490,7 +2077,24 @@
         updateTableModeBanner();
         renderCartDrawer();
       });
-      $('btn-use-gps').addEventListener('click', requestGPS);
+      $('btn-use-gps').addEventListener('click', () => requestGPS($('btn-use-gps'), $('gps-btn-label'), $('gps-status')));
+      $('btn-home-gps')?.addEventListener('click', () => requestGPS($('btn-home-gps'), $('home-gps-btn-label'), null));
+      $('btn-acc-gps')?.addEventListener('click', () => requestGPS($('btn-acc-gps'), $('acc-gps-btn-label'), $('acc-gps-status')));
+      $('btn-profile-gps')?.addEventListener('click', () => requestGPS($('btn-profile-gps'), $('profile-gps-btn-label'), null));
+
+      $('btn-open-account')?.addEventListener('click', () => openAccountModal('register'));
+      $('btn-close-account')?.addEventListener('click', closeAccountModal);
+      $('acc-tab-register')?.addEventListener('click', () => setAccountAuthTab('register'));
+      $('acc-tab-login')?.addEventListener('click', () => setAccountAuthTab('login'));
+      $('form-account-register')?.addEventListener('submit', submitAccountRegister);
+      $('form-account-login')?.addEventListener('submit', submitAccountLogin);
+      $('btn-edit-profile')?.addEventListener('click', () => {
+        STATE.accountEditMode = true;
+        populateAccountForm(STATE.customer);
+        setAccountAuthTab('register');
+        syncAccountUI();
+      });
+      $('btn-logout-account')?.addEventListener('click', logoutCustomer);
       $('pay-method-card').addEventListener('click', () => setPaymentMethod('card'));
       $('pay-method-cash').addEventListener('click', () => setPaymentMethod('cash'));
 
@@ -1531,6 +2135,7 @@
         { id: 'slideover-cart', fn: closeCart },
         { id: 'modal-checkout', fn: closeCheckout },
         { id: 'modal-tracker', fn: closeTracker },
+        { id: 'modal-account', fn: closeAccountModal },
         { id: 'custom-dialog', fn: closeDialog }
       ];
       modalList.forEach(m => {
@@ -1623,10 +2228,16 @@
       const savedCart = Storage.get(STORAGE_KEYS.CART);
       if (Array.isArray(savedCart)) STATE.cart = savedCart;
 
+      const savedCustomer = Storage.get(STORAGE_KEYS.CUSTOMER);
+      if (savedCustomer && savedCustomer.phone) STATE.customer = savedCustomer;
+
       // Detectar parámetro ?mesa=N (QR en mesas) o preferencia guardada
       const params = new URLSearchParams(window.location.search);
       const mesaParam = params.get('mesa') || params.get('table');
       const savedDel = Storage.get(STORAGE_KEYS.DELIVERY) || {};
+      if (savedDel.gps || STATE.customer?.gps) {
+        STATE.gpsCoords = savedDel.gps || STATE.customer.gps;
+      }
       if (mesaParam && /^\d+$/.test(mesaParam.trim())) {
         const tableNum = String(Math.max(1, parseInt(mesaParam.trim(), 10)));
         STATE.deliveryType = 'table';
@@ -1640,6 +2251,7 @@
       renderMenu();
       renderCarousel();
       setDeliveryType(STATE.deliveryType);
+      syncAccountUI();
       checkActiveOrder();
       startCarousel();
       initEvents();
