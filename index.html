@@ -15,10 +15,11 @@
       theme: {
         extend: {
           colors: {
-            'bg-page': '#0f172a', 'bg-surface': '#172554', 'bg-card': '#1e293b',
-            primary: '#2563eb', 'primary-hover': '#1d4ed8', accent: '#0ea5e9',
-            gold: '#fbbf24', 'gold-strong': '#f59e0b', text: '#f1f5f9',
-            'text-muted': '#94a3b8', success: '#22c55e', error: '#ef4444'
+            'bg-page': '#050e24', 'bg-surface': '#0a1a3a', 'bg-card': '#0f234d',
+            'bg-card-hover': '#163063',
+            primary: '#2563eb', 'primary-hover': '#1d4ed8', accent: '#38bdf8',
+            gold: '#fb923c', 'gold-strong': '#f97316', 'orange-glow': '#ea580c',
+            text: '#f8fafc', 'text-muted': '#cbd5e1', success: '#22c55e', error: '#ef4444'
           },
           fontFamily: { sans: ['Inter', 'sans-serif'] }
         }
@@ -30,21 +31,120 @@
     .no-sb::-webkit-scrollbar { display: none; }
     .no-sb { -ms-overflow-style: none; scrollbar-width: none; }
     body.modal-open { overflow: hidden; }
-    .glass { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
-    .in-fld { width: 100%; padding: 0.45rem 0.75rem; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); border-radius: 0.75rem; color: #f1f5f9; font-size: 0.75rem; outline: none; transition: border-color 0.2s; }
-    .in-fld:focus { border-color: #0ea5e9; }
-    .btn-p { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.5rem 0.85rem; border-radius: 0.75rem; background: #2563eb; color: #fff; font-weight: 700; font-size: 0.75rem; transition: background 0.2s; cursor: pointer; }
-    .btn-p:hover { background: #1d4ed8; }
-    .btn-p:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+    body {
+      background: radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.34) 0%, transparent 45%),
+                  radial-gradient(circle at 88% 14%, rgba(249, 115, 22, 0.28) 0%, transparent 42%),
+                  radial-gradient(circle at 75% 82%, rgba(14, 165, 233, 0.22) 0%, transparent 48%),
+                  radial-gradient(circle at 18% 85%, rgba(234, 88, 12, 0.22) 0%, transparent 45%),
+                  #050e24;
+      background-attachment: fixed;
+    }
+    @keyframes liquid-float {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(18px, -22px, 0) scale(1.06); }
+    }
+    @keyframes liquid-float-rev {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-20px, 18px, 0) scale(1.08); }
+    }
+    .liquid-orb-blue { animation: liquid-float 16s ease-in-out infinite; }
+    .liquid-orb-orange { animation: liquid-float-rev 19s ease-in-out infinite; }
+    .glass {
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(15, 42, 99, 0.44) 52%, rgba(249, 115, 22, 0.10) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.34), inset 0 -1px 1px rgba(249, 115, 22, 0.16), 0 14px 36px -10px rgba(2, 8, 28, 0.72), 0 0 24px -8px rgba(37, 99, 235, 0.25);
+    }
+    .liquid-modal {
+      backdrop-filter: blur(28px) saturate(195%);
+      -webkit-backdrop-filter: blur(28px) saturate(195%);
+      background: linear-gradient(145deg, rgba(16, 42, 98, 0.84) 0%, rgba(7, 20, 52, 0.90) 62%, rgba(124, 45, 18, 0.36) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.32), inset 0 -1px 1px rgba(249, 115, 22, 0.22), 0 24px 60px -12px rgba(2, 8, 28, 0.85), 0 0 36px -10px rgba(37, 99, 235, 0.35);
+    }
+    .liquid-card {
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(14, 38, 92, 0.50) 56%, rgba(249, 115, 22, 0.11) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(251, 146, 60, 0.14), 0 12px 30px -10px rgba(2, 8, 28, 0.7);
+    }
+    .liquid-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(255,255,255,0.16) 0%, rgba(56,189,248,0.05) 35%, transparent 60%, rgba(249,115,22,0.08) 100%);
+      pointer-events: none;
+      opacity: 0.7;
+      transition: opacity 0.25s ease;
+    }
+    .liquid-card:hover::before { opacity: 1; }
+    .liquid-card-active:hover {
+      transform: translateY(-2px);
+      border-color: rgba(251, 146, 60, 0.48);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.38), 0 18px 38px -10px rgba(2, 8, 28, 0.8), 0 0 28px -6px rgba(249, 115, 22, 0.30), 0 0 22px -6px rgba(56, 189, 248, 0.28);
+    }
+    .liquid-pill-active {
+      background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #f97316 100%);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 6px 18px -4px rgba(37, 99, 235, 0.55), 0 4px 14px -4px rgba(249, 115, 22, 0.45);
+      color: #ffffff;
+    }
+    .in-fld {
+      width: 100%;
+      padding: 0.48rem 0.75rem;
+      background: rgba(6, 18, 46, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      border-radius: 0.75rem;
+      color: #f8fafc;
+      font-size: 0.75rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .in-fld:focus {
+      border-color: #fb923c;
+      background: rgba(8, 24, 58, 0.78);
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.26), 0 0 18px rgba(56, 189, 248, 0.22);
+    }
+    .btn-p {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: 0.75rem;
+      background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 58%, #f97316 100%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 6px 18px -4px rgba(37, 99, 235, 0.5), 0 4px 12px -4px rgba(249, 115, 22, 0.35);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.75rem;
+      transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-p:hover { filter: brightness(1.08); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 8px 22px -4px rgba(14, 165, 233, 0.55), 0 6px 16px -4px rgba(249, 115, 22, 0.48); }
+    .btn-p:active { transform: scale(0.98); }
+    .btn-p:disabled { background: rgba(30, 41, 59, 0.65); border-color: rgba(255,255,255,0.08); box-shadow: none; color: #94a3b8; cursor: not-allowed; filter: none; }
   </style>
 </head>
-<body class="bg-bg-page text-text font-sans antialiased min-h-screen flex flex-col selection:bg-accent selection:text-white">
+<body class="bg-bg-page text-text font-sans antialiased min-h-screen flex flex-col selection:bg-gold-strong selection:text-white relative overflow-x-hidden">
+  <!-- Ambient Liquid Glass Orbs (Azul y Anaranjado) -->
+  <div aria-hidden="true" class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="liquid-orb-blue absolute -top-28 -left-24 w-96 h-96 rounded-full bg-blue-600/35 blur-[110px]"></div>
+    <div class="liquid-orb-orange absolute top-16 -right-24 w-[28rem] h-[28rem] rounded-full bg-orange-500/30 blur-[120px]"></div>
+    <div class="liquid-orb-orange absolute bottom-10 left-1/4 w-80 h-80 rounded-full bg-sky-500/25 blur-[110px]"></div>
+    <div class="liquid-orb-blue absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-orange-600/25 blur-[125px]"></div>
+  </div>
 
   <!-- Header -->
-  <header class="sticky top-0 z-40 bg-bg-surface/90 glass border-b border-white/10">
+  <header class="sticky top-0 z-40 glass border-b border-white/20">
     <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
-      <a href="#hero" class="flex items-center gap-2 group p-0.5 focus:outline-none focus:ring-2 focus:ring-accent rounded-xl order-1 min-w-0">
-        <div class="w-9 h-9 rounded-full bg-gold/20 border border-gold/40 flex items-center justify-center text-gold text-base group-hover:scale-105 transition-transform shrink-0"><i class="fa-solid fa-fire-burner"></i></div>
+      <a href="#hero" class="flex items-center gap-2 group p-0.5 focus:outline-none focus:ring-2 focus:ring-gold rounded-xl order-1 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500/35 to-orange-500/40 border border-orange-400/50 flex items-center justify-center text-gold text-base group-hover:scale-105 transition-transform shrink-0 shadow-lg shadow-orange-500/20"><i class="fa-solid fa-fire-burner"></i></div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <span id="brand-name" class="text-sm sm:text-base font-bold text-white tracking-tight truncate">El Buen Taquito</span>
@@ -55,24 +155,24 @@
       </a>
       <div class="order-3 w-full sm:order-2 sm:w-auto sm:flex-1 sm:max-w-md sm:mx-2">
         <div class="relative w-full">
-          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs"></i>
-          <input type="text" id="input-search" placeholder="Buscar tacos, gringas, bebidas..." class="w-full pl-8 pr-3 py-1.5 bg-bg-card/80 border border-white/10 rounded-full text-xs text-text placeholder-text-muted focus:outline-none focus:border-accent">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-accent text-xs"></i>
+          <input type="text" id="input-search" placeholder="Buscar tacos, gringas, bebidas..." class="w-full pl-8 pr-3 py-1.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-full text-xs text-text placeholder-text-muted focus:outline-none focus:border-gold focus:bg-white/15 shadow-inner">
         </div>
       </div>
       <div class="flex items-center gap-2 order-2 sm:order-3 shrink-0">
-        <button type="button" id="btn-open-account" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-bg-card hover:bg-bg-card-hover border border-white/10 flex items-center gap-1.5 text-xs font-semibold text-white shadow active:scale-95 transition-transform" title="Registrarse o ver mi cuenta">
+        <button type="button" id="btn-open-account" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 flex items-center gap-1.5 text-xs font-semibold text-white shadow-lg active:scale-95 transition-all" title="Registrarse o ver mi cuenta">
           <i class="fa-solid fa-user-plus text-accent text-xs" id="account-btn-icon"></i>
           <span id="account-btn-label" class="max-w-[92px] truncate">Registrarse</span>
           <span id="account-gps-dot" class="hidden w-2 h-2 rounded-full bg-success shrink-0" title="Ubicación GPS activa"></span>
         </button>
-        <button id="btn-open-cart" class="relative px-3 py-1.5 rounded-full bg-primary hover:bg-primary-hover border border-white/10 flex items-center gap-1.5 text-xs font-semibold text-white shadow active:scale-95 transition-transform">
+        <button id="btn-open-cart" class="relative px-3 py-1.5 rounded-full liquid-pill-active flex items-center gap-1.5 text-xs font-semibold text-white active:scale-95 transition-transform">
           <i class="fa-solid fa-basket-shopping text-xs"></i>
           <span class="hidden sm:inline">Carrito</span>
-          <span id="cart-counter" class="bg-gold text-slate-950 text-[10px] font-bold px-1.5 py-0.2 rounded-full min-w-[16px] text-center">0</span>
+          <span id="cart-counter" class="bg-white text-blue-950 text-[10px] font-extrabold px-1.5 py-0.2 rounded-full min-w-[16px] text-center shadow">0</span>
         </button>
       </div>
     </div>
-    <nav class="bg-bg-surface/95 border-t border-white/5 py-1.5 px-4 shadow-sm glass" aria-label="Categorías">
+    <nav class="bg-blue-950/35 border-t border-white/15 py-1.5 px-4 backdrop-blur-xl" aria-label="Categorías">
       <div class="max-w-6xl mx-auto flex items-center gap-2 overflow-x-auto no-sb" id="category-chips"></div>
     </nav>
   </header>
@@ -86,14 +186,14 @@
           <i class="fa-solid fa-utensils text-gold"></i>
           <span>¿Cómo quieres tu pedido?</span>
         </div>
-        <div class="grid grid-cols-3 gap-1.5 bg-bg-page/70 p-1 rounded-xl border border-white/10 sm:w-auto">
-          <button type="button" id="home-mode-table" class="py-1.5 px-2.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1.5 text-[11px] transition-colors">
+        <div class="grid grid-cols-3 gap-1.5 bg-blue-950/50 backdrop-blur-md p-1 rounded-xl border border-white/15 sm:w-auto">
+          <button type="button" id="home-mode-table" class="py-1.5 px-2.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1.5 text-[11px] transition-all">
             <i class="fa-solid fa-chair text-xs"></i> <span>En local</span>
           </button>
-          <button type="button" id="home-mode-pickup" class="py-1.5 px-2.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1.5 text-[11px] transition-colors">
+          <button type="button" id="home-mode-pickup" class="py-1.5 px-2.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1.5 text-[11px] transition-all">
             <i class="fa-solid fa-bag-shopping text-xs"></i> <span>Para llevar</span>
           </button>
-          <button type="button" id="home-mode-delivery" class="py-1.5 px-2.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1.5 text-[11px] shadow transition-colors">
+          <button type="button" id="home-mode-delivery" class="py-1.5 px-2.5 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1.5 text-[11px] transition-all">
             <i class="fa-solid fa-motorcycle text-xs"></i> <span>A domicilio</span>
           </button>
         </div>
@@ -111,7 +211,7 @@
           <input type="number" id="home-table-number" min="1" max="99" value="1" class="in-fld w-14 py-1 text-center font-bold text-gold">
         </div>
       </div>
-      <div id="location-access-bar" class="rounded-xl bg-bg-page/60 border border-white/10 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div id="location-access-bar" class="rounded-xl bg-blue-950/40 backdrop-blur-md border border-white/15 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs shadow-inner">
         <div class="flex items-center gap-2 min-w-0">
           <div id="home-gps-icon-wrap" class="w-7 h-7 rounded-lg bg-accent/15 text-accent flex items-center justify-center shrink-0">
             <i class="fa-solid fa-location-dot text-xs"></i>
@@ -133,41 +233,41 @@
       </div>
     </section>
 
-    <section id="hero" class="relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-bg-card" aria-roledescription="carousel" aria-label="Promociones">
+    <section id="hero" class="relative rounded-3xl overflow-hidden shadow-2xl border border-white/20 glass" aria-roledescription="carousel" aria-label="Promociones">
       <div class="relative h-48 sm:h-64 md:h-72 w-full overflow-hidden select-none" id="carousel-track"></div>
-      <button id="carousel-prev" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-900/60 hover:bg-slate-900/90 backdrop-blur-sm text-white flex items-center justify-center border border-white/10 active:scale-95 transition-transform" aria-label="Anterior"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-      <button id="carousel-next" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-900/60 hover:bg-slate-900/90 backdrop-blur-sm text-white flex items-center justify-center border border-white/10 active:scale-95 transition-transform" aria-label="Siguiente"><i class="fa-solid fa-chevron-right text-xs"></i></button>
-      <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-slate-950/50 backdrop-blur-sm px-2 py-0.5 rounded-full border border-white/10" id="carousel-indicators"></div>
+      <button id="carousel-prev" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full glass text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-transform" aria-label="Anterior"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+      <button id="carousel-next" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full glass text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-transform" aria-label="Siguiente"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+      <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-blue-950/55 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20" id="carousel-indicators"></div>
     </section>
     <div id="menu-container" class="space-y-8"></div>
 
     <!-- Barras Flotantes Inferiores (Rastreador + Barra de Carrito tipo Rappi) -->
     <div class="fixed bottom-3 inset-x-3 sm:left-auto sm:right-6 sm:w-96 z-30 flex flex-col gap-2 pointer-events-none">
       <div id="tracker-banner" class="hidden pointer-events-auto">
-        <div class="bg-bg-surface/95 glass border border-accent/40 rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-3 text-white">
+        <div class="glass border border-accent/50 rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-3 text-white">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-full bg-accent/20 border border-accent/40 flex items-center justify-center text-accent animate-pulse shrink-0"><i class="fa-solid fa-clock text-xs"></i></div>
+            <div class="w-8 h-8 rounded-full bg-accent/25 border border-accent/50 flex items-center justify-center text-accent animate-pulse shrink-0"><i class="fa-solid fa-clock text-xs"></i></div>
             <div class="min-w-0">
               <p class="text-[9px] font-bold text-accent uppercase tracking-wider">Pedido Activo</p>
               <p id="tracker-banner-title" class="text-xs font-bold text-white truncate">Cargando...</p>
             </div>
           </div>
-          <button id="btn-open-tracker" class="px-2.5 py-1.5 rounded-xl bg-accent hover:bg-sky-400 text-slate-950 font-bold text-xs transition-colors shrink-0">Rastrear</button>
+          <button id="btn-open-tracker" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-accent to-orange-400 hover:brightness-110 text-slate-950 font-bold text-xs transition-all shrink-0 shadow">Rastrear</button>
         </div>
       </div>
 
       <div id="floating-cart-bar" class="hidden pointer-events-auto">
-        <button type="button" id="btn-floating-cart" class="w-full bg-gradient-to-r from-primary to-blue-700 hover:from-blue-600 hover:to-blue-800 border border-white/15 rounded-2xl px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-3 text-white active:scale-[0.99] transition-transform">
+        <button type="button" id="btn-floating-cart" class="w-full backdrop-blur-xl bg-gradient-to-r from-blue-600/90 via-sky-500/85 to-orange-500/90 hover:brightness-110 border border-white/30 rounded-2xl px-3.5 py-2.5 shadow-2xl shadow-orange-500/25 flex items-center justify-between gap-3 text-white active:scale-[0.99] transition-all">
           <div class="flex items-center gap-2.5">
-            <span id="floating-cart-count" class="w-7 h-7 rounded-xl bg-gold text-slate-950 font-black text-xs flex items-center justify-center shadow">0</span>
+            <span id="floating-cart-count" class="w-7 h-7 rounded-xl bg-white text-blue-950 font-black text-xs flex items-center justify-center shadow">0</span>
             <div class="text-left">
               <p class="text-xs font-extrabold leading-tight">Ver Pedido</p>
-              <p id="floating-cart-mode" class="text-[10px] text-sky-200">A domicilio</p>
+              <p id="floating-cart-mode" class="text-[10px] text-white/90">A domicilio</p>
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <span id="floating-cart-total" class="text-sm font-black text-gold font-mono">$0.00</span>
-            <i class="fa-solid fa-chevron-right text-xs text-white/80"></i>
+            <span id="floating-cart-total" class="text-sm font-black text-white font-mono drop-shadow">$0.00</span>
+            <i class="fa-solid fa-chevron-right text-xs text-white/90"></i>
           </div>
         </button>
       </div>
@@ -175,7 +275,7 @@
   </main>
 
   <!-- Footer -->
-  <footer class="bg-bg-surface border-t border-white/10 mt-12 py-6 pb-24 sm:pb-10 text-text-muted text-xs">
+  <footer class="glass border-t border-white/15 mt-12 py-6 pb-24 sm:pb-10 text-text-muted text-xs">
     <div class="max-w-6xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
       <div>
         <div class="flex items-center gap-2 mb-1.5"><i class="fa-solid fa-fire-burner text-gold text-base"></i><span id="footer-brand" class="font-bold text-white text-sm">Taquería El Buen Taquito</span></div>
@@ -204,34 +304,34 @@
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-1.5 pointer-events-none" aria-live="polite"></div>
 
   <!-- Custom Dialog -->
-  <div id="custom-dialog" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm" role="dialog" aria-modal="true">
-    <div class="bg-bg-card border border-white/10 rounded-2xl p-5 max-w-xs w-full text-center space-y-3 shadow-2xl">
-      <div class="w-10 h-10 mx-auto rounded-full bg-gold/20 text-gold flex items-center justify-center text-lg"><i class="fa-solid fa-triangle-exclamation"></i></div>
+  <div id="custom-dialog" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true">
+    <div class="liquid-modal rounded-3xl p-5 max-w-xs w-full text-center space-y-3 shadow-2xl">
+      <div class="w-10 h-10 mx-auto rounded-full bg-gold/20 border border-gold/40 text-gold flex items-center justify-center text-lg"><i class="fa-solid fa-triangle-exclamation"></i></div>
       <h3 id="dialog-title" class="text-sm font-bold text-white">¿Estás seguro?</h3>
       <p id="dialog-message" class="text-xs text-text-muted"></p>
       <div class="flex items-center justify-center gap-2 pt-1">
-        <button id="dialog-cancel" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-text-muted text-xs font-semibold">Cancelar</button>
+        <button id="dialog-cancel" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-text-muted hover:text-white text-xs font-semibold">Cancelar</button>
         <button id="dialog-confirm" class="btn-p">Confirmar</button>
       </div>
     </div>
   </div>
 
   <!-- Customizer Modal -->
-  <div id="modal-customizer" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm" role="dialog" aria-modal="true">
-    <div class="bg-bg-card border-t sm:border border-white/10 w-full sm:max-w-md max-h-[88vh] rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-bg-surface/80">
+  <div id="modal-customizer" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true">
+    <div class="liquid-modal w-full sm:max-w-md max-h-[88vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-white/15 flex items-center justify-between bg-white/5">
         <div>
           <h2 id="customizer-title" class="text-sm font-bold text-white leading-tight">Personalizar</h2>
           <p id="customizer-base-price" class="text-xs text-gold font-semibold">$0.00 base</p>
         </div>
-        <button id="btn-close-customizer" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+        <button id="btn-close-customizer" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
       </div>
       <div class="p-4 overflow-y-auto space-y-3.5 flex-1 text-xs" id="customizer-body"></div>
-      <div class="p-3.5 border-t border-white/10 bg-bg-surface/90 glass flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2 bg-bg-card border border-white/10 rounded-xl px-2 py-1">
-          <button id="btn-qty-minus" class="w-6 h-6 rounded bg-white/5 hover:bg-white/10 text-white flex items-center justify-center font-bold text-xs">-</button>
+      <div class="p-3.5 border-t border-white/15 bg-white/5 backdrop-blur-xl flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-2 py-1">
+          <button id="btn-qty-minus" class="w-6 h-6 rounded bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-xs">-</button>
           <span id="customizer-qty" class="w-5 text-center font-bold text-xs text-white">1</span>
-          <button id="btn-qty-plus" class="w-6 h-6 rounded bg-white/5 hover:bg-white/10 text-white flex items-center justify-center font-bold text-xs">+</button>
+          <button id="btn-qty-plus" class="w-6 h-6 rounded bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-xs">+</button>
         </div>
         <button id="btn-customizer-submit" class="flex-1 btn-p justify-between py-2.5 px-3.5">
           <span id="customizer-submit-text">Agregar</span>
@@ -242,21 +342,21 @@
   </div>
 
   <!-- Slide-over Cart Drawer -->
-  <div id="slideover-cart" class="fixed inset-0 z-50 hidden flex justify-end bg-slate-950/70 backdrop-blur-sm" role="dialog" aria-modal="true">
-    <div class="bg-bg-card border-l border-white/10 w-full sm:max-w-md h-full flex flex-col shadow-2xl">
-      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-bg-surface/80">
-        <div class="flex items-center gap-2"><i class="fa-solid fa-basket-shopping text-accent text-xs"></i><h2 class="text-sm font-bold text-white">Tu Pedido</h2></div>
+  <div id="slideover-cart" class="fixed inset-0 z-50 hidden flex justify-end bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true">
+    <div class="liquid-modal border-l border-white/20 w-full sm:max-w-md h-full flex flex-col shadow-2xl">
+      <div class="px-4 py-3 border-b border-white/15 flex items-center justify-between bg-white/5">
+        <div class="flex items-center gap-2"><i class="fa-solid fa-basket-shopping text-gold text-xs"></i><h2 class="text-sm font-bold text-white">Tu Pedido</h2></div>
         <div class="flex items-center gap-2">
-          <button id="btn-clear-cart" class="text-xs text-error hover:text-red-400 font-medium px-2 py-0.5 rounded hover:bg-white/5 hidden">Vaciar</button>
-          <button id="btn-close-cart" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+          <button id="btn-clear-cart" class="text-xs text-error hover:text-red-400 font-medium px-2 py-0.5 rounded hover:bg-white/10 hidden">Vaciar</button>
+          <button id="btn-close-cart" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
         </div>
       </div>
       <div class="flex-1 overflow-y-auto p-3.5 space-y-2.5" id="cart-items-container"></div>
-      <div class="p-3.5 border-t border-white/10 bg-bg-surface/95 glass space-y-2.5" id="cart-footer">
+      <div class="p-3.5 border-t border-white/15 bg-white/5 backdrop-blur-xl space-y-2.5" id="cart-footer">
         <div class="space-y-1 text-xs">
           <div class="flex justify-between text-text-muted"><span>Subtotal</span><span id="cart-subtotal" class="text-white font-medium">$0.00</span></div>
           <div class="flex justify-between text-text-muted"><span id="cart-delivery-label">Costo de envío</span><span id="cart-delivery-fee" class="text-white font-medium">$25.00</span></div>
-          <div class="flex justify-between text-xs font-bold text-white pt-1.5 border-t border-white/10"><span>Total</span><span id="cart-total" class="text-gold text-sm">$0.00</span></div>
+          <div class="flex justify-between text-xs font-bold text-white pt-1.5 border-t border-white/15"><span>Total</span><span id="cart-total" class="text-gold text-sm">$0.00</span></div>
         </div>
         <button id="btn-start-checkout" class="w-full btn-p py-2.5 text-xs">
           <span>Continuar con la Entrega</span><i class="fa-solid fa-arrow-right text-[10px]"></i>
@@ -266,17 +366,17 @@
   </div>
 
   <!-- Checkout Modal -->
-  <div id="modal-checkout" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm" role="dialog" aria-modal="true">
-    <div class="bg-bg-card border border-white/10 w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs">
-      <div class="px-4 py-2.5 border-b border-white/10 bg-bg-surface/90 flex items-center justify-between">
+  <div id="modal-checkout" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true">
+    <div class="liquid-modal w-full max-w-md max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden text-xs">
+      <div class="px-4 py-2.5 border-b border-white/15 bg-white/5 flex items-center justify-between">
         <div><h2 class="text-xs font-bold text-white">Finalizar Compra</h2><p id="checkout-step-indicator" class="text-[10px] text-text-muted">Paso 1 de 2: Entrega</p></div>
-        <button id="btn-close-checkout" class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/10 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+        <button id="btn-close-checkout" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
       </div>
       <div class="flex-1 overflow-y-auto p-3.5 space-y-3" id="checkout-body">
         <!-- Step 1: Delivery -->
         <div id="step-delivery" class="space-y-2.5">
-          <div class="grid grid-cols-3 gap-1.5 bg-bg-page/70 p-1 rounded-xl border border-white/10">
-            <button type="button" id="type-delivery" class="py-1.5 px-1 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1 shadow text-[11px]"><i class="fa-solid fa-motorcycle text-xs"></i> Domicilio</button>
+          <div class="grid grid-cols-3 gap-1.5 bg-blue-950/50 p-1 rounded-xl border border-white/15">
+            <button type="button" id="type-delivery" class="py-1.5 px-1 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1 text-[11px]"><i class="fa-solid fa-motorcycle text-xs"></i> Domicilio</button>
             <button type="button" id="type-pickup" class="py-1.5 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1 text-[11px]"><i class="fa-solid fa-store text-xs"></i> Recoger</button>
             <button type="button" id="type-table" class="py-1.5 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1 text-[11px]"><i class="fa-solid fa-chair text-xs"></i> En Mesa</button>
           </div>
@@ -347,15 +447,15 @@
 
         <!-- Step 2: Payment -->
         <div id="step-payment" class="space-y-2.5 hidden">
-          <div class="grid grid-cols-2 gap-1.5 bg-bg-page/70 p-1 rounded-xl border border-white/10">
-            <button type="button" id="pay-method-card" class="py-1.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1 shadow"><i class="fa-solid fa-credit-card text-xs"></i> Tarjeta</button>
+          <div class="grid grid-cols-2 gap-1.5 bg-blue-950/50 p-1 rounded-xl border border-white/15">
+            <button type="button" id="pay-method-card" class="py-1.5 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1"><i class="fa-solid fa-credit-card text-xs"></i> Tarjeta</button>
             <button type="button" id="pay-method-cash" class="py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1"><i class="fa-solid fa-money-bill-wave text-xs"></i> Efectivo</button>
           </div>
-          <div class="p-2 bg-bg-surface/60 rounded-xl border border-white/10 flex items-center justify-between text-xs">
+          <div class="p-2 bg-white/5 rounded-xl border border-white/15 flex items-center justify-between text-xs">
             <span class="text-text-muted">Total a pagar:</span><span id="checkout-pay-total" class="text-gold font-extrabold text-sm">$0.00</span>
           </div>
           <div id="payment-card-form" class="space-y-2">
-            <p class="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px]"><i class="fa-solid fa-circle-info mr-1"></i> Simulación: no se procesan pagos reales.</p>
+            <p class="p-1.5 rounded-lg bg-orange-500/15 border border-orange-400/30 text-orange-200 text-[10px]"><i class="fa-solid fa-circle-info mr-1"></i> Simulación: no se procesan pagos reales.</p>
             <div>
               <label for="card-number" class="block font-medium text-text-muted mb-0.5 text-[11px]">Número de tarjeta *</label>
               <input type="text" id="card-number" maxlength="19" placeholder="4000 1234 5678 9010" class="in-fld font-mono">
@@ -387,20 +487,20 @@
               <p id="err-cash-amount" class="text-error text-[10px] hidden"></p>
             </div>
             <div class="grid grid-cols-4 gap-1" id="quick-cash-buttons">
-              <button type="button" data-val="exact" class="py-1 rounded bg-bg-surface hover:bg-slate-700 text-white font-semibold border border-white/10 text-[11px]">Exacto</button>
-              <button type="button" data-val="100" class="py-1 rounded bg-bg-surface hover:bg-slate-700 text-white font-semibold border border-white/10 text-[11px]">$100</button>
-              <button type="button" data-val="200" class="py-1 rounded bg-bg-surface hover:bg-slate-700 text-white font-semibold border border-white/10 text-[11px]">$200</button>
-              <button type="button" data-val="500" class="py-1 rounded bg-bg-surface hover:bg-slate-700 text-white font-semibold border border-white/10 text-[11px]">$500</button>
+              <button type="button" data-val="exact" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">Exacto</button>
+              <button type="button" data-val="100" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">$100</button>
+              <button type="button" data-val="200" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">$200</button>
+              <button type="button" data-val="500" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">$500</button>
             </div>
-            <div class="p-2.5 rounded-xl bg-slate-900 border border-white/10 flex items-center justify-between">
+            <div class="p-2.5 rounded-xl bg-blue-950/60 border border-white/15 flex items-center justify-between">
               <div><span class="text-[10px] text-text-muted block">Tu cambio:</span><span id="cash-change-text" class="text-sm font-bold text-success">$0.00</span></div>
               <i class="fa-solid fa-hand-holding-dollar text-lg text-success/60"></i>
             </div>
           </div>
         </div>
       </div>
-      <div class="px-4 py-2.5 border-t border-white/10 bg-bg-surface/90 flex items-center justify-between gap-2">
-        <button id="btn-checkout-back" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-text-muted hover:text-white font-semibold text-xs border border-white/10">Atrás</button>
+      <div class="px-4 py-2.5 border-t border-white/15 bg-white/5 backdrop-blur-xl flex items-center justify-between gap-2">
+        <button id="btn-checkout-back" class="hidden px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-text-muted hover:text-white font-semibold text-xs border border-white/15">Atrás</button>
         <button id="btn-checkout-next" class="flex-1 btn-p">
           <span>Ir a Forma de Pago</span><i class="fa-solid fa-arrow-right text-[10px]"></i>
         </button>
@@ -409,11 +509,11 @@
   </div>
 
   <!-- Tracker Modal -->
-  <div id="modal-tracker" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm" role="dialog" aria-modal="true">
-    <div class="bg-bg-card border border-white/10 w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs">
-      <div class="px-4 py-2.5 border-b border-white/10 bg-bg-surface/90 flex items-center justify-between">
+  <div id="modal-tracker" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true">
+    <div class="liquid-modal w-full max-w-md max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden text-xs">
+      <div class="px-4 py-2.5 border-b border-white/15 bg-white/5 flex items-center justify-between">
         <div><span class="text-[9px] text-accent font-bold uppercase tracking-wider">Rastreador en vivo</span><h2 id="tracker-order-id" class="text-xs font-bold text-white">TBT-0000</h2></div>
-        <button id="btn-close-tracker" class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/10 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+        <button id="btn-close-tracker" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
       </div>
       <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
         <div id="tracker-live-status-box" class="p-2 rounded-xl bg-accent/10 border border-accent/30 text-sky-200 text-[11px] flex items-center justify-between">
@@ -469,24 +569,24 @@
   </div>
 
   <!-- Customer Registration & Location Modal -->
-  <div id="modal-account" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
-    <div class="bg-bg-card border border-white/10 w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs">
-      <div class="px-4 py-3 border-b border-white/10 bg-bg-surface/90 flex items-center justify-between">
+  <div id="modal-account" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="liquid-modal w-full max-w-md max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden text-xs">
+      <div class="px-4 py-3 border-b border-white/15 bg-white/5 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <div class="w-7 h-7 rounded-lg bg-accent/20 text-accent flex items-center justify-center"><i class="fa-solid fa-user-check"></i></div>
+          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500/30 to-orange-500/30 border border-white/20 text-accent flex items-center justify-center"><i class="fa-solid fa-user-check"></i></div>
           <div>
             <h2 id="account-modal-title" class="text-xs font-bold text-white">Registro y Ubicación del Cliente</h2>
             <p class="text-[10px] text-text-muted">Guarda tus datos y ubicación para pedir más rápido</p>
           </div>
         </div>
-        <button type="button" id="btn-close-account" class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/10 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+        <button type="button" id="btn-close-account" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 space-y-3">
         <!-- Vista cuando NO hay sesión iniciada -->
         <div id="account-auth-view" class="space-y-3">
-          <div class="grid grid-cols-2 gap-1.5 bg-bg-page/70 p-1 rounded-xl border border-white/10">
-            <button type="button" id="acc-tab-register" class="py-1.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1.5 shadow text-[11px]">
+          <div class="grid grid-cols-2 gap-1.5 bg-blue-950/50 p-1 rounded-xl border border-white/15">
+            <button type="button" id="acc-tab-register" class="py-1.5 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1.5 text-[11px]">
               <i class="fa-solid fa-user-plus text-[10px]"></i> Registrarse
             </button>
             <button type="button" id="acc-tab-login" class="py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1.5 text-[11px]">
@@ -697,7 +797,7 @@
     const mxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
     const formatMoney = (c) => mxn.format((c || 0) / 100);
     const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
-    const SVG_TACO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect width='200' height='200' fill='%231e293b'/><circle cx='100' cy='100' r='50' fill='%23fbbf24' opacity='0.2'/><path d='M60 120 C60 80, 140 80, 140 120 Z' fill='%23f59e0b'/><circle cx='85' cy='105' r='5' fill='%23ef4444'/><circle cx='115' cy='105' r='5' fill='%2322c55e'/><text x='100' y='155' font-family='sans-serif' font-size='12' fill='%2394a3b8' text-anchor='middle'>El Buen Taquito</text></svg>";
+    const SVG_TACO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect width='200' height='200' fill='%230a1a3a'/><circle cx='100' cy='100' r='55' fill='%232563eb' opacity='0.28'/><circle cx='115' cy='90' r='35' fill='%23f97316' opacity='0.25'/><path d='M60 120 C60 80, 140 80, 140 120 Z' fill='%23f97316'/><circle cx='85' cy='105' r='5' fill='%2338bdf8'/><circle cx='115' cy='105' r='5' fill='%23fb923c'/><text x='100' y='155' font-family='sans-serif' font-size='12' fill='%23cbd5e1' text-anchor='middle'>El Buen Taquito</text></svg>";
 
     function validateLuhn(s) {
       const c = s.replace(/\D/g, '');
@@ -724,7 +824,7 @@
       const cont = $('toast-container');
       const t = document.createElement('div');
       const icons = { success: 'fa-circle-check text-success', error: 'fa-circle-exclamation text-error', info: 'fa-circle-info text-accent' };
-      t.className = 'pointer-events-auto flex items-center gap-2 px-3 py-2 rounded-xl bg-bg-card border border-white/10 text-white text-xs shadow-xl transition-all duration-300 transform translate-y-2 opacity-0';
+      t.className = 'pointer-events-auto flex items-center gap-2 px-3 py-2 rounded-xl glass text-white text-xs shadow-xl transition-all duration-300 transform translate-y-2 opacity-0';
       t.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(msg)}</span>`;
       cont.appendChild(t);
       requestAnimationFrame(() => t.classList.remove('translate-y-2', 'opacity-0'));
@@ -776,7 +876,7 @@
       const cats = getCategories();
       $('category-chips').innerHTML = cats.map(cat => {
         const a = STATE.activeCategory === cat;
-        return `<button type="button" data-cat="${escapeHtml(cat)}" class="chip-cat whitespace-nowrap px-3.5 py-1 rounded-full text-xs font-semibold border transition-all ${a ? 'bg-primary border-primary text-white shadow' : 'bg-bg-card/80 border-white/10 text-text-muted hover:text-white'}">${escapeHtml(cat)}</button>`;
+        return `<button type="button" data-cat="${escapeHtml(cat)}" class="chip-cat whitespace-nowrap px-3.5 py-1 rounded-full text-xs font-semibold border transition-all ${a ? 'liquid-pill-active text-white' : 'bg-white/10 backdrop-blur-md border-white/15 text-text-muted hover:text-white hover:bg-white/20'}">${escapeHtml(cat)}</button>`;
       }).join('');
     }
 
@@ -826,18 +926,18 @@
               ${items.map(it => {
                 const isAvail = it.available !== false;
                 return `
-                <div class="card-item group bg-bg-card border ${isAvail ? 'border-white/10 hover:border-accent/40 cursor-pointer active:scale-[0.99]' : 'border-red-500/20 opacity-75 cursor-not-allowed'} rounded-2xl p-3 flex flex-row sm:flex-col justify-between gap-3 sm:gap-2 shadow transition-all relative overflow-hidden" data-id="${escapeHtml(it.id)}" data-available="${isAvail}">
+                <div class="card-item group liquid-card ${isAvail ? 'liquid-card-active cursor-pointer active:scale-[0.99]' : 'border-red-500/30 opacity-75 cursor-not-allowed'} rounded-2xl p-3 flex flex-row sm:flex-col justify-between gap-3 sm:gap-2 transition-all relative overflow-hidden" data-id="${escapeHtml(it.id)}" data-available="${isAvail}">
                   ${!isAvail ? `<span class="absolute top-2 right-2 sm:right-auto sm:left-2 z-10 bg-error/90 text-white font-bold text-[9px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow">Agotado</span>` : ''}
-                  <div class="order-2 sm:order-1 relative w-24 h-24 sm:w-full sm:h-36 rounded-xl overflow-hidden bg-slate-900 shrink-0 self-center sm:self-stretch">
+                  <div class="order-2 sm:order-1 relative w-24 h-24 sm:w-full sm:h-36 rounded-xl overflow-hidden bg-blue-950/60 border border-white/15 shrink-0 self-center sm:self-stretch">
                     <img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name)}" loading="lazy" onerror="this.onerror=null;this.src='${SVG_TACO}'" class="w-full h-full object-cover ${isAvail ? 'group-hover:scale-105' : 'grayscale'} transition-transform duration-300">
-                    <span class="hidden sm:inline-block absolute top-2 right-2 bg-slate-950/80 backdrop-blur-sm px-2 py-0.5 rounded-full text-xs font-bold text-gold border border-white/10">${formatMoney(it.price)}</span>
+                    <span class="hidden sm:inline-block absolute top-2 right-2 bg-blue-950/65 backdrop-blur-md px-2.5 py-0.5 rounded-full text-xs font-bold text-gold border border-orange-400/40 shadow">${formatMoney(it.price)}</span>
                   </div>
                   <div class="order-1 sm:order-2 flex-1 min-w-0 flex flex-col justify-between">
                     <div>
-                      <h4 class="font-bold text-white text-xs sm:text-sm ${isAvail ? 'group-hover:text-accent' : 'text-text-muted'} transition-colors leading-snug">${escapeHtml(it.name)}</h4>
+                      <h4 class="font-bold text-white text-xs sm:text-sm ${isAvail ? 'group-hover:text-gold' : 'text-text-muted'} transition-colors leading-snug">${escapeHtml(it.name)}</h4>
                       <p class="text-[11px] text-text-muted mt-1 line-clamp-2 leading-relaxed">${escapeHtml(it.description || '')}</p>
                     </div>
-                    <div class="pt-2.5 flex items-center justify-between sm:border-t border-white/5 mt-2">
+                    <div class="pt-2.5 flex items-center justify-between sm:border-t border-white/15 mt-2">
                       <span class="text-xs sm:text-sm font-extrabold text-gold font-mono">${formatMoney(it.price)}</span>
                       ${isAvail 
                         ? `<button type="button" class="btn-p py-1 px-2.5 text-xs"><i class="fa-solid fa-plus text-[9px]"></i> Agregar</button>`
@@ -918,15 +1018,15 @@
         if (line.options.extraCheese) mods.push('Extra queso (+$15)');
 
         return `
-          <div class="p-2.5 bg-bg-surface/50 border border-white/5 rounded-xl space-y-1.5 text-xs">
+          <div class="p-2.5 bg-white/10 backdrop-blur-md border border-white/15 rounded-xl space-y-1.5 text-xs shadow">
             <div class="flex justify-between items-start">
               <div><h4 class="font-bold text-white">${escapeHtml(name)}</h4><p class="text-gold font-semibold text-[11px]">${formatMoney(line.unitPrice)} c/u</p></div>
               <span class="font-bold text-white">${formatMoney(line.totalPrice)}</span>
             </div>
-            ${mods.length ? `<p class="text-[10px] text-text-muted bg-slate-900/60 p-1.5 rounded-lg border border-white/5">${mods.map(escapeHtml).join(' • ')}</p>` : ''}
+            ${mods.length ? `<p class="text-[10px] text-text-muted bg-blue-950/55 p-1.5 rounded-lg border border-white/10">${mods.map(escapeHtml).join(' • ')}</p>` : ''}
             ${line.notes ? `<p class="text-[10px] text-accent italic"><i class="fa-solid fa-pencil text-[8px] mr-1"></i>"${escapeHtml(line.notes)}"</p>` : ''}
-            <div class="flex items-center justify-between pt-1 border-t border-white/5">
-              <div class="flex items-center gap-1.5 bg-bg-card border border-white/10 rounded-lg px-1.5 py-0.5">
+            <div class="flex items-center justify-between pt-1 border-t border-white/10">
+              <div class="flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-lg px-1.5 py-0.5">
                 <button type="button" class="btn-cart-minus text-text-muted hover:text-white font-bold px-1" data-index="${idx}">-</button>
                 <span class="w-3 text-center font-bold text-white text-xs">${line.quantity}</span>
                 <button type="button" class="btn-cart-plus text-text-muted hover:text-white font-bold px-1" data-index="${idx}">+</button>
@@ -1130,15 +1230,15 @@
       const isDel = t === 'delivery';
       const isPick = t === 'pickup';
       const isTable = t === 'table';
-      const activeCls = 'py-1.5 px-1 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1 shadow text-[11px]';
+      const activeCls = 'py-1.5 px-1 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1 text-[11px]';
       const idleCls = 'py-1.5 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1 text-[11px]';
       $('type-delivery').className = isDel ? activeCls : idleCls;
       $('type-pickup').className = isPick ? activeCls : idleCls;
       $('type-table').className = isTable ? activeCls : idleCls;
 
       // Sincronizar selector de modalidad al inicio
-      const homeActive = 'py-1.5 px-2.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1.5 text-[11px] shadow transition-colors';
-      const homeIdle = 'py-1.5 px-2.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1.5 text-[11px] transition-colors';
+      const homeActive = 'py-1.5 px-2.5 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1.5 text-[11px] transition-all';
+      const homeIdle = 'py-1.5 px-2.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1.5 text-[11px] transition-all';
       if ($('home-mode-table')) $('home-mode-table').className = isTable ? homeActive : homeIdle;
       if ($('home-mode-pickup')) $('home-mode-pickup').className = isPick ? homeActive : homeIdle;
       if ($('home-mode-delivery')) $('home-mode-delivery').className = isDel ? homeActive : homeIdle;
@@ -1155,8 +1255,8 @@
     function setPaymentMethod(m) {
       STATE.paymentMethod = m;
       const isCard = m === 'card';
-      $('pay-method-card').className = isCard ? 'py-1.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1 shadow' : 'py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1';
-      $('pay-method-cash').className = !isCard ? 'py-1.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1 shadow' : 'py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1';
+      $('pay-method-card').className = isCard ? 'py-1.5 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1' : 'py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1';
+      $('pay-method-cash').className = !isCard ? 'py-1.5 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1' : 'py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1';
       $('payment-card-form').classList.toggle('hidden', !isCard);
       $('payment-cash-form').classList.toggle('hidden', isCard);
       if (!isCard) updateCashChange();
@@ -1765,7 +1865,7 @@
 
     function setAccountAuthTab(tab) {
       const isReg = tab === 'register';
-      const active = 'py-1.5 rounded-lg font-bold bg-primary text-white flex items-center justify-center gap-1.5 shadow text-[11px]';
+      const active = 'py-1.5 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1.5 text-[11px]';
       const idle = 'py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1.5 text-[11px]';
       $('acc-tab-register').className = isReg ? active : idle;
       $('acc-tab-login').className = !isReg ? active : idle;
