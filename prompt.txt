@@ -1,0 +1,66 @@
+Lee @index.html completo y actúa como diseñador UI/UX y desarrollador front-end senior, experto en el estilo Apple (iOS 26 / macOS Tahoe), "Liquid Glass" y animaciones web de alto impacto visual.
+
+## Objetivo
+Actualizar @index.html de "Taquería El Buen Taquito" en tres partes, conservando intacta toda la lógica, la compatibilidad con admin.html y el funcionamiento actual:
+A) AGREGAR una portada de entrada (#welcome-screen) con acceso (Google Identity Services, invitado sin registro, o cuenta existente con teléfono/PIN) y solicitud opcional de ubicación GPS.
+B) REDISEÑAR el acabado visual con estética Apple Liquid Glass, paleta azul metálico + naranja y mayor contraste de cristal.
+C) AGREGAR animaciones fluidas de alto impacto visual (fondo vivo, luz sobre el vidrio, entradas y microinteracciones).
+
+## Reglas estrictas (no romper nada)
+1. Conserva todas las secciones, IDs, clases usadas por JS, claves de localStorage (`taqueria:v1:*`), `BroadcastChannel("taqueria_orders_sync")`, `window.TaqueriaCloud` y el flujo completo de pedidos.
+2. No reescribas ni elimines funciones existentes (`calculateCart`, `openCustomizer`, `submitCheckout`, `requestGPS`, `saveCustomerRecord`, `runTrackerLoop`, `applyOrderUpdate`, `renderMenu`, `renderCategoryChips`, `renderCartDrawer`, `showToast`, etc.). Agrega la lógica nueva en un bloque `<script>` separado y comentado al final del `<body>`.
+3. En el `<script>` original haz únicamente estos ajustes mínimos indispensables:
+   - En `lockScroll(false)`, incluye `'welcome-screen'` en la lista de overlays verificados (sin agregarlo a `modalList`, para que `Escape` NO cierre la portada).
+   - En `openCheckout()` y `openAccountModal()`, si existe sesión de Google en `taqueria:v1:google` y los campos `#del-name`, `#acc-name` o `#acc-email` están vacíos, precárgalos automáticamente.
+   - En `syncAccountUI()`, si no hay `STATE.customer` pero sí sesión de Google, mostrar el nombre de Google en `#account-btn-label` (esta función reescribe la etiqueta y el ícono cada vez que se ejecuta, por ejemplo al activar el GPS, y borraría el nombre de Google).
+4. No sobrescribas `STATE.deliveryType` al cerrar la portada, para respetar `?mesa=N`.
+5. No borres ni renombres las clases que `runTrackerLoop()` manipula (`.timeline-step`, `.step-icon`, `.num`, `.fa-check`, `.step-title`).
+6. Nunca elimines ni reemplaces los IDs `#account-btn-label` y `#account-btn-icon` (syncAccountUI deja de funcionar si no los encuentra). Si muestras la foto de Google, agrégala como `<img>` hermano.
+
+## Compatibilidad con el código existente (leer antes de programar)
+- `renderMenu()`, `renderCategoryChips()` y `renderCarousel()` reemplazan su `innerHTML`: nada que viva dentro de `#menu-container`, `#category-chips` o `#carousel-track` se conserva. Usa `MutationObserver` (childList) para reaplicar `IntersectionObserver` y efectos tras cada re-render. El indicador deslizante de categorías debe estar FUERA de `#category-chips`; si no es viable, sustitúyelo por una transición suave de color/escala en cada chip.
+- `runTrackerLoop()` reemplaza el `className` de `.step-icon` y `.step-title` cada segundo. La onda expansiva y la línea de progreso deben hacerse solo con CSS sobre las clases que ya existen (por ejemplo `.step-icon.animate-pulse::after`, `.step-icon.border-success`, `:has()`), sin agregar clases por JS a esos nodos.
+- `.liquid-card` ya usa `::before`. Reparte los efectos entre pseudo-elementos (reflejo diagonal pasa al `background`, destello en `::after`, borde giratorio con máscara) y agrega fallback sin `@property` para navegadores que no lo soporten.
+- La inclinación 3D choca con `.liquid-card-active:hover { transform }` y con `active:scale-[0.99]` de Tailwind: unifícalos en una sola regla `transform` con variables CSS (`--rx`, `--ry`, `--lift`, `--press`).
+- Toasts: la barra de progreso va con `::after` en CSS sobre `#toast-container > div`. No modifiques `showToast()`.
+- El carrito ya es un drawer lateral y el personalizador ya es un sheet inferior: solo anima su entrada (resorte). No cambies su layout.
+- Header cápsula: mantén una altura similar a la actual, porque `scroll-mt-36`/`sm:scroll-mt-28` y el umbral de 140px del scroll-spy dependen de ella.
+
+## Parte A: Portada de entrada (`id="welcome-screen"`)
+- Overlay a pantalla completa (`z-[60]`, `role="dialog"`, `aria-modal="true"`, foco inicial en el botón principal). Déjalo visible desde el HTML y ocúltalo con un script en línea (antes del primer render) si ya existe una elección guardada en `taqueria:v1:welcome`, para evitar parpadeo. Al abrirlo llama `lockScroll(true)` y marca `header` y `main` como `inert`; al cerrarlo, revierte ambos.
+- Fondo de malla animado azul metálico y naranja con orbes y partículas flotantes tipo brasas.
+- Panel central de vidrio de alto contraste con ícono de fuego/taco, título "Taquería El Buen Taquito" con animación palabra por palabra y brillo metálico plateado en bucle, y subtítulo "Sabor de la calle, directo a tu casa".
+- Botón principal: "Continuar con Google" (con SVG oficial de Google).
+- Botón secundario: "Continuar sin registro".
+- Enlace discreto: "Ya tengo cuenta con teléfono y PIN" -> cierra la portada y ejecuta `openAccountModal('login')`.
+- Bloque opcional de ubicación: botón "Permitir ubicación" con el texto "La usamos para calcular tu entrega y autocompletar tu dirección". Debe llamar a la función existente `requestGPS(btn, labelEl, statusEl)` sin duplicar código, mostrando estado claro en español (activada / denegada / error). Si la URL trae `?mesa=N`, oculta este bloque (no se necesita para comer en el local).
+- Transición de cierre con fade, zoom leve (`scale(1.03)`) y desenfoque (`blur`).
+- Lógica en un bloque `<script>` nuevo al final:
+  - Constante `const GOOGLE_CLIENT_ID = "TU_CLIENT_ID.apps.googleusercontent.com";` con comentario que explique cómo obtenerla y una nota visible de que Google Sign-In y GPS requieren `https://` o `http://localhost` (no `file://`).
+  - Google: usa `https://accounts.google.com/gsi/client` (cargado de forma asíncrona) con `google.accounts.id.initialize({ client_id, callback })` + `renderButton()`. El JWT solo se obtiene así. Para conservar mi diseño, coloca el botón oficial de Google con `opacity:0`, `position:absolute` y cubriendo todo mi botón "Continuar con Google". No dependas solo de One Tap (`prompt()`).
+  - Decodifica el JWT con soporte UTF-8 (base64url -> `atob` -> `TextDecoder`) para que acentos y "ñ" se vean bien. Guarda `{ name, email, picture, sub, at }` en `taqueria:v1:google`.
+  - NO llames a `saveCustomerRecord()` con datos de Google (requiere teléfono de 10 dígitos); muestra nombre y foto en `#btn-open-account` y precarga nombre/correo en checkout y cuenta.
+  - Si `GOOGLE_CLIENT_ID` no está configurado o falla la carga del script de Google, muestra un aviso amable dentro de la portada y permite entrar sin registro, sin errores en consola.
+  - Guarda la elección en `taqueria:v1:welcome` (`mode`: `google` | `guest` | `account`) para no mostrar la portada en cada visita, y añade un botón discreto en el header para volver a abrirla o cerrar sesión de Google.
+
+## Parte B: Diseño Apple Liquid Glass + Azul Metálico + Naranja
+- Define variables CSS en `:root` (paleta azul metálico `#0B1F3A`, `#1E3A5F`, `#5B7FA6`, reflejo plateado `#A9BCD0`, acento naranja `#FF7A1A` a `#FFB347`, radios, niveles de blur, sombras de color y tiempos de transición) y aplícalas a `.glass`, `.liquid-card`, `.liquid-modal`, `.btn-p`, `.in-fld` y `.liquid-pill-active` sin cambiar sus nombres.
+- Aumenta el contraste del cristal: bordes de 1px con blanco al 40–50%, reflejo especular superior interno, reflejo diagonal y resplandor dual azul/naranja.
+- Tipografía `-apple-system, "SF Pro Display", "Inter", system-ui`, títulos con `font-weight: 700` y `letter-spacing: -0.02em`.
+- Header en formato cápsula flotante de vidrio (respetando la regla de altura), inputs `.in-fld` con halo naranja al enfocar y fallback `@supports not (backdrop-filter: blur(1px))`. La app ya es oscura: no agregues soporte para `prefers-color-scheme`.
+
+## Parte C: Animaciones y efecto "wow"
+1. **Fondo vivo:** orbes más grandes y saturados (azul eléctrico y naranja intenso) con movimiento, rotación y escala (ciclos de 8–12s), malla de fondo animada (`background-position`) y 10 partículas flotantes tipo brasas en CSS puro (reducidas en móvil).
+2. **Luz sobre el vidrio:**
+   - Destello diagonal `::after` (`translateX`) recorriendo `.liquid-card` y `.btn-p` periódicamente.
+   - Borde luminoso giratorio con `@property --angle` y `conic-gradient` azul/naranja en tarjetas destacadas y botones principales.
+   - Resplandor radial que sigue el cursor (`--x`, `--y` vía `pointermove`) e inclinación 3D suave (`perspective` + `rotateX/Y` máx. `5deg`) en `.card-item` solo en escritorio.
+3. **Entradas y microinteracciones:**
+   - Portada: título palabra por palabra con rebote y botones escalonados con pop (`scale(0.9)` -> `1.02` -> `1`).
+   - Tarjetas del menú: aparición en cascada al hacer scroll (`IntersectionObserver` reaplicado con `MutationObserver`) con fade, subida y aclarado de desenfoque.
+   - Categorías: transición suave entre chips activos (ver regla de compatibilidad).
+   - Modales y carrito: entrada con resorte `cubic-bezier(0.34, 1.56, 0.64, 1)`. No animes `backdrop-filter`; anima solo la opacidad del overlay.
+   - Carrito: rebote en `#cart-counter`, pulso naranja en `#btn-open-cart` / `#btn-floating-cart` e ícono volador. Origen: `#btn-customizer-submit` (posición al hacer clic). Destino: `#btn-open-cart` o `#btn-floating-cart`. Dispáralo con un `MutationObserver` sobre `#cart-counter`, solo si la cantidad aumenta.
+   - Botones principales `.btn-p`: pulso de luz constante, elevación `-2px` en hover, `scale(0.97)` en active (`250ms`).
+   - Carrusel `#hero`: efecto Ken Burns lento en imágenes y deslizamiento en textos.
+   - Toasts: entrada con resorte y barra de progreso animada (solo CSS).
