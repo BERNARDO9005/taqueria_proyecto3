@@ -85,9 +85,13 @@ $html = Replace-Once $html $chkOld $chkNew 'openCheckout prefill'
 
 # 8) openAccountModal(): precargar nombre/correo desde sesión de Google
 $accOld = @'
+    function openAccountModal(defaultTab = 'register') {
+      STATE.accountEditMode = false;
       populateAccountForm(STATE.customer);
 '@
 $accNew = @'
+    function openAccountModal(defaultTab = 'register') {
+      STATE.accountEditMode = false;
       populateAccountForm(STATE.customer);
       const gAcc = Storage.get('taqueria:v1:google');
       if (gAcc) {
