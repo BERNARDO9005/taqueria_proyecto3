@@ -25,7 +25,7 @@ function Replace-Once([string]$html, [string]$old, [string]$new, [string]$label)
 # 1) Bloque <style> completo (Parte B + animaciones Parte C)
 $styleBlock = "  <style>`n$css`n  </style>"
 $html = [regex]::Replace($html, '(?s)  <style>.*?</style>', { param($m) $styleBlock })
-if ($html -notmatch [regex]::Escape('PARTE B — Apple "Liquid Glass"')) { throw 'FALLO reemplazo de <style>' }
+if ($html -notmatch [regex]::Escape('Tokens de diseño') -and $html -notmatch [regex]::Escape('PARTE B')) { throw 'FALLO reemplazo de <style>' }
 
 # 2) Contenedor ambiental (orbes, malla, brasas)
 $ambientOld = @'
