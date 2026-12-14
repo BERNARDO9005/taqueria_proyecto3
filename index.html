@@ -529,8 +529,40 @@
     #toast-container > div::after {
       pointer-events: none;
     }
-    /* header y main siempre clicables por CSS (inert se gestiona por JS) */
-    header, main, footer { pointer-events: auto; }
+    /* header y main siempre clicables por CSS (inert se gestiona por JS y
+       #welcome-screen oculto implica display:none + pointer-events:none) */
+    header, main, footer { pointer-events: auto !important; }
+
+    /* ==========================================================
+       RENDIMIENTO MÓVIL / TÁCTIL (Liquid Glass fluido)
+       - Blur acotado a 12px como máximo en pantallas táctiles/pequeñas
+       - Borde cónico giratorio (@property --angle) y destellos detenidos
+       - Sin seguimiento pointermove en pointer: coarse (el listener JS ya
+         está limitado a hover:hover + pointer:fine)
+       ========================================================== */
+    @media (max-width: 767px), (pointer: coarse) {
+      :root { --blur-1: 8px; --blur-2: 12px; --blur-3: 12px; }
+      .glass, .liquid-modal, .liquid-card, .welcome-panel, .welcome-root, .in-fld {
+        backdrop-filter: blur(12px) saturate(165%) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(165%) !important;
+      }
+      .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl {
+        backdrop-filter: blur(12px) saturate(150%) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+      }
+      .liquid-card::before, .btn-p::before { animation: none !important; }
+      .liquid-card.liquid-card-active::before { opacity: 0.5; }
+      .liquid-card::after, .btn-p::after { animation: none !important; display: none; }
+      .card-item.card-item { --reveal-b: 0px; filter: none; }
+      .ember { display: none !important; }
+      .mesh-layer { animation: none !important; }
+      .orb-a, .orb-b, .orb-c { animation: none !important; }
+      [class*="blur-["] { filter: blur(70px) !important; }
+    }
+    @media (max-width: 640px) {
+      .orb-a, .orb-b, .orb-c { will-change: auto; }
+    }
+
 
   </style>
 </head>
