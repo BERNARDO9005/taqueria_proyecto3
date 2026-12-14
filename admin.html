@@ -2075,7 +2075,7 @@
       const pulseBorder = (stage === 1) ? 'ring-2 ring-accent/40 animate-pulse' : '';
 
       return `
-        <div class="kitchen-card p-3.5 rounded-2xl glass shadow-lg space-y-2.5 transition-all hover:border-white/30 ${pulseBorder}">
+        <div class="kitchen-card ${isFresh ? 'fresh-order ' : ''}p-3.5 rounded-2xl glass shadow-lg space-y-2.5 transition-all hover:border-white/30 ${pulseBorder}">
           <!-- Encabezado de Tarjeta -->
           <div class="flex items-center justify-between gap-2 border-b border-white/5 pb-2">
             <div>
