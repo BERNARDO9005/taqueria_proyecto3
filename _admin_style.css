@@ -1,0 +1,264 @@
+    /* ==========================================================
+       Apple "Liquid Glass" · Azul metálico + Naranja (panel de cocina)
+       Tokens compartidos con index.html · animaciones solo transform/opacity
+       ========================================================== */
+    @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+    :root {
+      --ink-950: #061630;
+      --ink-900: #0B1F3A;
+      --ink-700: #1E3A5F;
+      --steel: #5B7FA6;
+      --silver: #A9BCD0;
+      --orange: #FF7A1A;
+      --amber: #FFB347;
+      --glass-border: rgba(255, 255, 255, 0.46);
+      --glass-border-soft: rgba(255, 255, 255, 0.40);
+      --r-sm: 0.75rem; --r-md: 1rem; --r-lg: 1.5rem; --r-xl: 1.75rem;
+      --blur-1: 12px; --blur-2: 18px; --blur-3: 26px;
+      --shadow-ink: rgba(2, 8, 28, 0.78);
+      --glow-blue: rgba(63, 145, 255, 0.5);
+      --glow-orange: rgba(255, 122, 26, 0.5);
+      --t-fast: 200ms;
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+    .no-sb::-webkit-scrollbar { display: none; }
+    .no-sb { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ---- Fondo vivo con orbes suaves ---- */
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(63, 145, 255, 0.28) 0%, transparent 46%),
+        radial-gradient(circle at 88% 12%, rgba(255, 122, 26, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 78% 84%, rgba(91, 127, 166, 0.26) 0%, transparent 48%),
+        radial-gradient(circle at 16% 88%, rgba(255, 179, 71, 0.14) 0%, transparent 44%),
+        var(--ink-950);
+      background-attachment: fixed;
+    }
+    @keyframes liquid-float {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(16px, -20px, 0) scale(1.05); }
+    }
+    @keyframes liquid-float-rev {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1.04); }
+      50% { transform: translate3d(-18px, 16px, 0) scale(0.96); }
+    }
+    .liquid-orb-blue { animation: liquid-float 18s ease-in-out infinite; }
+    .liquid-orb-orange { animation: liquid-float-rev 22s ease-in-out infinite; }
+    .liquid-orb-blue, .liquid-orb-orange { pointer-events: none; will-change: transform; }
+
+    /* ---- Cristal de alto contraste (bordes blancos translúcidos) ---- */
+    .glass {
+      position: relative;
+      backdrop-filter: blur(var(--blur-2)) saturate(185%);
+      -webkit-backdrop-filter: blur(var(--blur-2)) saturate(185%);
+      background:
+        linear-gradient(160deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.03) 26%, rgba(30,58,95,0.42) 62%, rgba(255,122,26,0.10) 100%),
+        linear-gradient(115deg, transparent 55%, rgba(169,188,208,0.12) 80%, transparent 100%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.55),
+        inset 0 -1px 0 rgba(255,122,26,0.22),
+        0 16px 42px -14px var(--shadow-ink),
+        0 0 26px -10px var(--glow-blue),
+        0 0 20px -12px var(--glow-orange);
+    }
+    .liquid-modal {
+      position: relative;
+      backdrop-filter: blur(var(--blur-3)) saturate(195%);
+      -webkit-backdrop-filter: blur(var(--blur-3)) saturate(195%);
+      background:
+        linear-gradient(150deg, rgba(30,58,95,0.80) 0%, rgba(11,31,58,0.90) 58%, rgba(91,127,166,0.28) 100%),
+        linear-gradient(115deg, transparent 60%, rgba(169,188,208,0.14) 84%, transparent 100%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.60),
+        inset 0 -1px 0 rgba(255,122,26,0.28),
+        0 28px 64px -16px var(--shadow-ink),
+        0 0 38px -12px var(--glow-blue),
+        0 0 28px -14px var(--glow-orange);
+      animation: modal-in 0.45s var(--spring) both;
+    }
+    .liquid-card {
+      position: relative; overflow: hidden;
+      backdrop-filter: blur(var(--blur-2)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--blur-2)) saturate(180%);
+      background:
+        linear-gradient(125deg, rgba(255,255,255,0.14) 0%, rgba(91,127,166,0.10) 30%, rgba(11,31,58,0.44) 64%, rgba(255,122,26,0.15) 100%),
+        linear-gradient(115deg, transparent 60%, rgba(169,188,208,0.15) 84%, transparent 100%);
+      border: 1px solid var(--glass-border-soft);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.50),
+        inset 0 -1px 0 rgba(255,122,26,0.20),
+        0 14px 34px -12px var(--shadow-ink);
+    }
+    .liquid-pill-active {
+      background: linear-gradient(135deg, #1E3A5F 0%, #2563eb 45%, #0ea5e9 72%, var(--orange) 135%);
+      border: 1px solid rgba(255,255,255,0.50);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.55),
+        0 6px 18px -6px var(--glow-blue),
+        0 4px 14px -6px var(--glow-orange);
+      color: #ffffff;
+    }
+
+    /* ---- Header tipo cápsula de vidrio ---- */
+    .header-capsule {
+      border-radius: 0 0 var(--r-xl) var(--r-xl);
+      border-left: 1px solid var(--glass-border);
+      border-right: 1px solid var(--glass-border);
+      border-bottom: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.5),
+        0 18px 44px -16px var(--shadow-ink),
+        0 0 32px -14px var(--glow-blue),
+        0 0 22px -14px var(--glow-orange);
+    }
+
+    /* ---- Inputs con halo naranja ---- */
+    .in-fld {
+      width: 100%;
+      padding: 0.5rem 0.85rem;
+      background: rgba(6, 18, 46, 0.55);
+      backdrop-filter: blur(var(--blur-1));
+      -webkit-backdrop-filter: blur(var(--blur-1));
+      border: 1px solid var(--glass-border-soft);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+      border-radius: var(--r-sm);
+      color: #f8fafc;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
+    }
+    .in-fld:focus {
+      border-color: var(--orange);
+      background: rgba(10, 26, 58, 0.8);
+      box-shadow: 0 0 0 3px rgba(255,122,26,0.24), 0 0 20px rgba(255,122,26,0.28), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    @supports not (backdrop-filter: blur(1px)) {
+      .glass, .liquid-modal, .liquid-card { background-color: rgba(11, 31, 58, 0.94); }
+      .in-fld { background: rgba(6, 18, 46, 0.96); }
+    }
+
+    /* ---- Botones operativos (respuesta inmediata) ---- */
+    .btn-p, .btn-gold {
+      position: relative; overflow: hidden;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      border-radius: var(--r-sm);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--t-fast) var(--spring), filter 0.2s ease, box-shadow 0.25s ease;
+    }
+    .btn-p {
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 42%, #0ea5e9 70%, var(--orange) 135%);
+      border: 1px solid rgba(255,255,255,0.45);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 6px 18px -6px var(--glow-blue), 0 4px 14px -6px var(--glow-orange);
+      color: #ffffff;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, var(--orange) 0%, #f97316 55%, #ea580c 100%);
+      border: 1px solid rgba(255,255,255,0.45);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 6px 18px -6px var(--glow-orange), 0 4px 14px -8px var(--glow-blue);
+      color: #ffffff;
+    }
+    .btn-p:hover, .btn-gold:hover { transform: translateY(-1px); filter: brightness(1.08) saturate(1.04); }
+    .btn-p:active, .btn-gold:active { transform: translateY(0) scale(0.97); }
+    .btn-p:focus-visible, .btn-gold:focus-visible, .admin-tab-btn:focus-visible, .numpad-btn:focus-visible {
+      outline: 2px solid var(--amber); outline-offset: 2px;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .btn-p::after, .btn-gold::after {
+        content: ''; position: absolute; top: -70%; bottom: -70%; left: -30%; width: 30%;
+        background: linear-gradient(105deg, transparent, rgba(255,255,255,0.30) 50%, transparent);
+        transform: translateX(-180%) rotate(16deg);
+        pointer-events: none;
+        animation: btn-sheen 5.6s ease-in-out infinite;
+      }
+    }
+    @keyframes btn-sheen {
+      0%, 62% { transform: translateX(-180%) rotate(16deg); }
+      90%, 100% { transform: translateX(460%) rotate(16deg); }
+    }
+
+    /* ---- Indicador de estado en vivo ---- */
+    @keyframes pulse-ring { 0% { transform: scale(0.95); opacity: 0.8; } 50% { transform: scale(1.05); opacity: 0.4; } 100% { transform: scale(0.95); opacity: 0.8; } }
+    .pulse-dot { animation: pulse-ring 2s infinite ease-in-out; }
+
+    /* ---- Entrada suave de tarjetas y resorte de modales ---- */
+    @keyframes card-enter { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes modal-in { from { opacity: 0; transform: translateY(24px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    #admin-dishes-grid > div,
+    #admin-slides-container > div,
+    #admin-customers-grid > div { animation: card-enter 0.4s var(--spring) both; }
+    .kitchen-card { animation: card-enter 0.35s var(--spring) both; }
+    #pin-screen > .glass { animation: modal-in 0.5s var(--spring) both; }
+
+    /* ---- Pulso naranja discreto solo en pedidos recién llegados ---- */
+    @keyframes fresh-order-pulse {
+      0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 14px 34px -12px var(--shadow-ink); }
+      50% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 0 0 3px rgba(255,122,26,0.32), 0 0 22px -6px var(--glow-orange), 0 14px 34px -12px var(--shadow-ink); }
+    }
+    .kitchen-card.fresh-order {
+      border-color: rgba(255, 179, 71, 0.55);
+      animation: card-enter 0.4s var(--spring) both, fresh-order-pulse 1.8s ease-in-out 3 !important;
+    }
+
+    /* ---- Blindaje de clics: capas decorativas nunca capturan punteros ---- */
+    .glass::before, .glass::after,
+    .liquid-modal::before, .liquid-modal::after,
+    .liquid-card::before, .liquid-card::after,
+    .liquid-pill-active::before, .liquid-pill-active::after,
+    .btn-p::before, .btn-p::after,
+    .btn-gold::before, .btn-gold::after,
+    .kitchen-card::before, .kitchen-card::after,
+    .header-capsule::before, .header-capsule::after,
+    .liquid-orb-blue, .liquid-orb-orange { pointer-events: none; }
+    header, main, nav, footer { pointer-events: auto; }
+
+    /* ---- Rendimiento móvil / tablet de cocina ---- */
+    @media (max-width: 767px), (pointer: coarse) {
+      :root { --blur-1: 8px; --blur-2: 12px; --blur-3: 12px; }
+      .glass, .liquid-modal, .liquid-card, .in-fld {
+        backdrop-filter: blur(12px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+      }
+      .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl {
+        backdrop-filter: blur(12px) saturate(150%) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+      }
+      .liquid-orb-blue, .liquid-orb-orange { animation: none !important; }
+      [class*="blur-["] { filter: blur(70px) !important; }
+      .btn-p::after, .btn-gold::after { animation: none !important; }
+    }
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      body > *:not(#kitchen-ticket-modal) { display: none !important; }
+      #kitchen-ticket-modal {
+        position: static !important;
+        inset: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      #kitchen-ticket-modal > div {
+        max-width: 80mm !important;
+        width: 100% !important;
+        max-height: none !important;
+        margin: 0 auto !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      #kitchen-ticket-modal .no-print { display: none !important; }
+      #ticket-modal-body {
+        overflow: visible !important;
+        padding: 8px !important;
+        color: #000000 !important;
+      }
+      #ticket-modal-body * {
+        color: #000000 !important;
+        border-color: #444444 !important;
+      }
+    }
