@@ -372,7 +372,7 @@
   <!-- ========================================== -->
   <!-- 2. NAVBAR SUPERIOR DEL ADMINISTRADOR      -->
   <!-- ========================================== -->
-  <header class="sticky top-0 z-40 glass border-b border-white/20 px-4 py-3">
+  <header class="sticky top-0 z-40 glass header-capsule px-4 py-3">
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
       <!-- Marca y Estado -->
       <div class="flex items-center gap-3">
@@ -1959,7 +1959,8 @@
 
     function createKitchenOrderCardHtml(order, stage) {
       const timeStr = formatTimeAgo(order.createdAt);
-      
+      const isFresh = stage === 1 && (Date.now() - (order.createdAt || 0)) < 30000;
+
       let typeBadge = '';
       if (order.deliveryType === 'table') {
         typeBadge = `<span class="px-2 py-0.5 rounded-full bg-gold/20 text-gold border border-gold/30 text-[10px] font-black"><i class="fa-solid fa-chair mr-1"></i>Mesa ${escapeHtml(order.deliveryInfo?.tableNumber || '1')}</span>`;
