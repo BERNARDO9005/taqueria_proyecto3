@@ -263,14 +263,15 @@
         backdrop-filter: blur(12px) saturate(150%) !important;
         -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
       }
+      body { background-attachment: scroll !important; }
       .liquid-orb-blue, .liquid-orb-orange { animation: none !important; }
       [class*="blur-["] { filter: blur(70px) !important; }
       .btn-p::after, .btn-gold::after { animation: none !important; }
     }
     @media print {
       body { background: #ffffff !important; color: #000000 !important; }
-      body > *:not(#kitchen-ticket-modal) { display: none !important; }
-      #kitchen-ticket-modal {
+      body.printing-ticket > *:not(#kitchen-ticket-modal) { display: none !important; }
+      body.printing-ticket #kitchen-ticket-modal:not(.hidden) {
         position: static !important;
         inset: auto !important;
         background: #ffffff !important;
@@ -313,13 +314,13 @@
   <!-- ========================================== -->
   <!-- 1. PANTALLA DE SEGURIDAD (ACCESO CON PIN)  -->
   <!-- ========================================== -->
-  <div id="pin-screen" class="fixed inset-0 z-50 bg-blue-950/75 backdrop-blur-xl flex items-center justify-center p-4">
+  <div id="pin-screen" class="fixed inset-0 z-50 bg-blue-950/75 backdrop-blur-xl flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="pin-screen-title">
     <div class="glass w-full max-w-sm rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-5 border border-white/20">
       <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-blue-500/30 to-orange-500/35 text-gold flex items-center justify-center text-3xl shadow-lg border border-orange-400/40">
         <i class="fa-solid fa-lock"></i>
       </div>
       <div>
-        <h1 class="text-xl font-extrabold text-white">Panel de Administración</h1>
+        <h1 id="pin-screen-title" class="text-xl font-extrabold text-white">Panel de Administración</h1>
         <p class="text-xs text-text-muted mt-1">Taquería El Buen Taquito</p>
         <p class="text-xs text-text-muted mt-2">Ingresa tu PIN de seguridad para gestionar menú, precios y pedidos.</p>
       </div>
@@ -330,6 +331,8 @@
         <div id="dot-1" class="w-3.5 h-3.5 rounded-full border-2 border-white/30 transition-all duration-200"></div>
         <div id="dot-2" class="w-3.5 h-3.5 rounded-full border-2 border-white/30 transition-all duration-200"></div>
         <div id="dot-3" class="w-3.5 h-3.5 rounded-full border-2 border-white/30 transition-all duration-200"></div>
+        <div id="dot-4" class="hidden w-3.5 h-3.5 rounded-full border-2 border-white/30 transition-all duration-200"></div>
+        <div id="dot-5" class="hidden w-3.5 h-3.5 rounded-full border-2 border-white/30 transition-all duration-200"></div>
       </div>
 
       <!-- Input invisible para teclado físico y campo numérico -->
@@ -372,8 +375,8 @@
   <!-- ========================================== -->
   <!-- 2. NAVBAR SUPERIOR DEL ADMINISTRADOR      -->
   <!-- ========================================== -->
-  <header class="sticky top-0 z-40 glass header-capsule px-4 py-3">
-    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+  <header class="sticky top-0 z-40 glass header-capsule">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
       <!-- Marca y Estado -->
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-orange-500 text-white flex items-center justify-center text-lg font-black shadow-lg shadow-orange-500/25 border border-white/30">
@@ -396,7 +399,7 @@
       <!-- Acciones de Navegación Rápida -->
       <div class="flex items-center gap-2 sm:gap-3">
         <!-- Ir al Menú Cliente -->
-        <a href="index.html" target="_blank" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md text-white text-xs font-semibold border border-white/20 flex items-center gap-1.5 shadow-sm transition-all" title="Ver cómo ven la página los clientes">
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md text-white text-xs font-semibold border border-white/20 flex items-center gap-1.5 shadow-sm transition-all" title="Ver cómo ven la página los clientes">
           <i class="fa-solid fa-store text-gold text-xs"></i>
           <span class="hidden md:inline">Ver Tienda de Clientes</span>
           <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-text-muted"></i>
@@ -409,12 +412,11 @@
         </button>
       </div>
     </div>
-  </header>
 
-  <!-- ========================================== -->
-  <!-- 3. BARRA DE PESTAÑAS PRINCIPALES           -->
-  <!-- ========================================== -->
-  <nav class="bg-blue-950/40 border-b border-white/15 px-4 sticky top-[65px] z-30 backdrop-blur-xl">
+    <!-- ========================================== -->
+    <!-- 3. BARRA DE PESTAÑAS PRINCIPALES           -->
+    <!-- ========================================== -->
+    <nav class="bg-blue-950/40 border-t border-white/15 px-4 backdrop-blur-xl" aria-label="Navegación de administración">
     <div class="max-w-7xl mx-auto flex items-center gap-1 sm:gap-2 overflow-x-auto no-sb py-2 text-xs font-bold">
       <button type="button" id="nav-tab-catalog" class="admin-tab-btn px-3.5 py-2 rounded-xl liquid-pill-active text-white flex items-center gap-2 shrink-0 transition-all">
         <i class="fa-solid fa-utensils"></i> Platillos y Precios
@@ -433,6 +435,7 @@
       </button>
     </div>
   </nav>
+  </header>
 
   <!-- ========================================== -->
   <!-- 4. CONTENIDO PRINCIPAL                     -->
@@ -917,7 +920,7 @@
   <!-- ===================================================== -->
   <!-- MODAL: EDITOR COMPLETO DE PLATILLO (NUEVO O EDITAR)   -->
   <!-- ===================================================== -->
-  <div id="dish-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true">
+  <div id="dish-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="dish-modal-heading">
     <div class="liquid-modal w-full max-w-xl max-h-[92vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden text-xs">
       <!-- Modal Header -->
       <div class="px-5 py-3.5 border-b border-white/15 bg-white/5 flex items-center justify-between">
@@ -928,7 +931,7 @@
             <p class="text-[10px] text-text-muted">Configura ingredientes, precio, foto y opciones</p>
           </div>
         </div>
-        <button type="button" id="btn-close-dish-modal" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 text-text-muted hover:text-white flex items-center justify-center transition-colors">
+        <button type="button" id="btn-close-dish-modal" aria-label="Cerrar editor de platillo" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 text-text-muted hover:text-white flex items-center justify-center transition-colors">
           <i class="fa-solid fa-xmark text-xs"></i>
         </button>
       </div>
@@ -1027,9 +1030,13 @@
               <input type="checkbox" id="opt-cheese" class="rounded text-primary w-4 h-4">
               <span class="text-white">Extra Queso (+ $15.00)</span>
             </label>
-            <label class="flex items-center gap-2 p-2 rounded-xl bg-bg-surface border border-white/5 cursor-pointer hover:bg-slate-800 transition-colors sm:col-span-2">
+            <label class="flex items-center gap-2 p-2 rounded-xl bg-bg-surface border border-white/5 cursor-pointer hover:bg-slate-800 transition-colors">
               <input type="checkbox" id="opt-flavor" class="rounded text-primary w-4 h-4">
-              <span class="text-white">Opción de Sabor a elegir (refrescos / bebidas)</span>
+              <span class="text-white">Opción de Sabor a elegir (refrescos)</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-xl bg-bg-surface border border-white/5 cursor-pointer hover:bg-slate-800 transition-colors">
+              <input type="checkbox" id="opt-meat" class="rounded text-primary w-4 h-4">
+              <span class="text-white">Opción de Carne a elegir (tortas)</span>
             </label>
           </div>
         </div>
@@ -1050,17 +1057,17 @@
   <!-- ===================================================== -->
   <!-- MODAL: DETALLE DE COMANDA / TICKET DE COCINA          -->
   <!-- ===================================================== -->
-  <div id="kitchen-ticket-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true">
+  <div id="kitchen-ticket-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="ticket-modal-title">
     <div class="liquid-modal w-full max-w-md max-h-[92vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden text-xs">
       <div class="px-5 py-3.5 border-b border-white/15 bg-white/5 flex items-center justify-between no-print">
         <div class="flex items-center gap-2">
           <div class="w-7 h-7 rounded-lg bg-gold/20 text-gold flex items-center justify-center font-bold text-xs"><i class="fa-solid fa-receipt"></i></div>
           <div>
-            <h2 class="text-sm font-bold text-white">Comanda Digital</h2>
+            <h2 id="ticket-modal-title" class="text-sm font-bold text-white">Comanda Digital</h2>
             <p id="ticket-modal-folio" class="text-[10px] text-text-muted">Folio #TBT-0000</p>
           </div>
         </div>
-        <button type="button" id="btn-close-ticket-modal" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 text-text-muted hover:text-white flex items-center justify-center transition-colors">
+        <button type="button" id="btn-close-ticket-modal" aria-label="Cerrar comanda" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 text-text-muted hover:text-white flex items-center justify-center transition-colors">
           <i class="fa-solid fa-xmark text-xs"></i>
         </button>
       </div>
@@ -1081,7 +1088,7 @@
   <!-- ===================================================== -->
   <!-- MODAL: DIÁLOGO DE CONFIRMACIÓN                        -->
   <!-- ===================================================== -->
-  <div id="confirm-dialog" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true">
+  <div id="confirm-dialog" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
     <div class="liquid-modal w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center space-y-4 border border-white/20">
       <div id="dialog-icon" class="w-12 h-12 mx-auto rounded-2xl bg-red-500/20 text-error flex items-center justify-center text-xl">
         <i class="fa-solid fa-triangle-exclamation"></i>
@@ -1141,8 +1148,9 @@
     ];
 
     /* 2. ESTADO GLOBAL */
+    const cloneCatalog = (list) => list.map(d => ({ ...d, customizer: d.customizer ? { ...d.customizer } : {} }));
     const STATE = {
-      menu: [...DEFAULT_CATALOG],
+      menu: cloneCatalog(DEFAULT_CATALOG),
       slides: [...DEFAULT_SLIDES],
       orders: [],
       customers: [],
@@ -1200,6 +1208,14 @@
       }, 3500);
     }
 
+    function lockScroll(lock) {
+      if (lock) document.body.classList.add('overflow-hidden');
+      else {
+        const any = ['dish-modal', 'kitchen-ticket-modal', 'confirm-dialog'].some(id => $(id) && !$(id).classList.contains('hidden'));
+        if (!any) document.body.classList.remove('overflow-hidden');
+      }
+    }
+
     function openDialog({ title, message, confirmText = 'Confirmar', isDanger = true, onConfirm }) {
       $('dialog-title').textContent = title;
       $('dialog-message').textContent = message;
@@ -1210,11 +1226,13 @@
         : 'btn-p px-4 py-2 text-xs font-bold shadow-lg';
       STATE.dialogCallback = onConfirm;
       $('confirm-dialog').classList.remove('hidden');
+      lockScroll(true);
     }
 
     function closeDialog() {
       $('confirm-dialog').classList.add('hidden');
       STATE.dialogCallback = null;
+      lockScroll(false);
     }
 
     /* 5. SISTEMA DE AUDIO Y CAMPANA DE COCINA (WEB AUDIO API) */
@@ -1320,6 +1338,8 @@
             }
             const cvs = document.createElement('canvas'); cvs.width = w; cvs.height = h;
             const ctx = cvs.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(img, 0, 0, w, h);
@@ -1334,11 +1354,20 @@
     }
 
     function verifyUrl(u) {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         if (!u) return resolve(SVG_TACO);
         const t = u.trim();
+        const safe = /^(https?:\/\/|data:image\/|\/|\.\/|\.\.\/|[a-zA-Z0-9_-]+\/)/i.test(t) || /^[a-zA-Z0-9_.-]+\.(png|jpe?g|webp|gif|svg)$/i.test(t);
+        if (!safe) return reject(new Error('Enlace de imagen no válido (usa https://, ruta local o imagen subida).'));
         resolve(t);
       });
+    }
+
+    function buildWhatsappUrl(rawPhone, text = '') {
+      const digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      const normalized = digits.length === 10 ? `52${digits}` : digits;
+      return text ? `https://wa.me/${normalized}?text=${encodeURIComponent(text)}` : `https://wa.me/${normalized}`;
     }
 
     /* 7. CARGA Y GUARDADO DE DATOS */
@@ -1348,7 +1377,7 @@
       if (Array.isArray(savedMenu) && savedMenu.length > 0) {
         STATE.menu = savedMenu;
       } else {
-        STATE.menu = DEFAULT_CATALOG.map(d => ({ ...d }));
+        STATE.menu = cloneCatalog(DEFAULT_CATALOG);
         const s = Storage.get(STORAGE_KEYS.PHOTOS);
         if (s?.overrides) {
           STATE.menu = STATE.menu.map(it => s.overrides[it.id] ? { ...it, image: s.overrides[it.id] } : it);
@@ -1405,18 +1434,20 @@
     }
 
     function saveOrders(broadcast = true) {
-      Storage.set(STORAGE_KEYS.ORDERS, STATE.orders);
+      const ok = Storage.set(STORAGE_KEYS.ORDERS, STATE.orders);
       if (broadcast && ordersChannel) {
         try {
           ordersChannel.postMessage({ type: 'ORDERS_CHANGED', timestamp: Date.now() });
         } catch(e) {}
       }
+      return ok;
     }
 
     function saveMenu() {
-      Storage.set(STORAGE_KEYS.MENU, STATE.menu);
-      savePhotos(false);
+      const okMenu = Storage.set(STORAGE_KEYS.MENU, STATE.menu);
+      const okPhotos = savePhotos(false);
       syncStoreToCloud();
+      return okMenu && okPhotos;
     }
 
     function savePhotos(pushCloud = true) {
@@ -1425,20 +1456,24 @@
         const def = DEFAULT_CATALOG.find(x => x.id === it.id);
         if (def && it.image !== def.image) d.overrides[it.id] = it.image;
       });
-      Storage.set(STORAGE_KEYS.PHOTOS, d);
+      const ok = Storage.set(STORAGE_KEYS.PHOTOS, d);
       if (pushCloud) syncStoreToCloud();
+      return ok;
     }
 
     function saveConfig() {
-      Storage.set(STORAGE_KEYS.CONFIG, CONFIG);
+      const ok = Storage.set(STORAGE_KEYS.CONFIG, CONFIG);
       syncStoreToCloud();
+      return ok;
     }
 
     /* 7B. SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE (PASO 4) */
     let cloudOrdersSub = null;
     let cloudCustomersSub = null;
+    let cloudStoreSub = null;
     let knownCloudOrderIds = new Set();
     let cloudOrdersInitialized = false;
+    let lastStorePushAt = 0;
 
     function updateCloudStatusUI(status) {
       const topBadge = $('cloud-status-badge');
@@ -1467,6 +1502,7 @@
     async function syncStoreToCloud() {
       if (!window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) return;
       try {
+        lastStorePushAt = Date.now();
         await window.TaqueriaCloud.put('store', buildStorePayload());
       } catch (e) {
         updateCloudStatusUI('error');
@@ -1489,9 +1525,14 @@
       } catch (e) {}
     }
 
-    function startAdminCloudSync() {
+    function stopAdminCloudSync() {
       if (cloudOrdersSub) { cloudOrdersSub.close(); cloudOrdersSub = null; }
       if (cloudCustomersSub) { cloudCustomersSub.close(); cloudCustomersSub = null; }
+      if (cloudStoreSub) { cloudStoreSub.close(); cloudStoreSub = null; }
+    }
+
+    function startAdminCloudSync() {
+      stopAdminCloudSync();
       if (!window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) {
         updateCloudStatusUI('offline');
         return;
@@ -1503,17 +1544,34 @@
       cloudOrdersSub = window.TaqueriaCloud.subscribe(
         'orders',
         (ordersMap) => {
-          const arr = ordersMap && typeof ordersMap === 'object'
+          const remoteArr = ordersMap && typeof ordersMap === 'object'
             ? Object.values(ordersMap).filter(o => o && o.id && o.status !== 'cancelled' && o.stage !== 0)
             : [];
+          const cancelledIds = new Set(
+            ordersMap && typeof ordersMap === 'object'
+              ? Object.values(ordersMap).filter(o => o && o.id && (o.status === 'cancelled' || o.stage === 0)).map(o => o.id)
+              : []
+          );
+          const mergedMap = new Map();
+          remoteArr.forEach(o => mergedMap.set(o.id, o));
+          // Conservar pedidos locales recientes que aún no están en la nube (modo offline)
+          STATE.orders.forEach(localOrd => {
+            if (!localOrd || !localOrd.id || cancelledIds.has(localOrd.id)) return;
+            const remoteOrd = mergedMap.get(localOrd.id);
+            if (!remoteOrd) {
+              mergedMap.set(localOrd.id, localOrd);
+            } else if ((localOrd.updatedAt || 0) > (remoteOrd.updatedAt || 0)) {
+              mergedMap.set(localOrd.id, localOrd);
+            }
+          });
+
+          const arr = Array.from(mergedMap.values());
           arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-          if (cloudOrdersInitialized) {
-            const newlyArrived = arr.filter(o => !knownCloudOrderIds.has(o.id) && (!o.stage || o.stage === 1));
-            if (newlyArrived.length > 0) {
-              playKitchenBell(true);
-              newlyArrived.forEach(o => showToast(`🔔 ¡Nuevo Pedido #${o.id} recibido desde la nube!`, 'success'));
-            }
+          const newlyArrived = arr.filter(o => !knownCloudOrderIds.has(o.id) && (!o.stage || o.stage === 1));
+          if (newlyArrived.length > 0 && (cloudOrdersInitialized || newlyArrived.some(o => (Date.now() - (o.createdAt || 0)) < 15 * 60 * 1000))) {
+            playKitchenBell(true);
+            newlyArrived.forEach(o => showToast(`🔔 ¡Nuevo Pedido #${o.id} recibido desde la nube!`, 'success'));
           }
           knownCloudOrderIds = new Set(arr.map(o => o.id));
           cloudOrdersInitialized = true;
@@ -1539,15 +1597,72 @@
           renderCustomers();
         }
       );
+
+      cloudStoreSub = window.TaqueriaCloud.subscribe(
+        'store',
+        (storeData) => {
+          if (!storeData || typeof storeData !== 'object') return;
+          if ((Date.now() - lastStorePushAt) < 3000) return;
+          if (Array.isArray(storeData.menu) && storeData.menu.length > 0) {
+            STATE.menu = storeData.menu;
+            Storage.set(STORAGE_KEYS.MENU, storeData.menu);
+          }
+          if (storeData.photos && typeof storeData.photos === 'object') {
+            Storage.set(STORAGE_KEYS.PHOTOS, storeData.photos);
+            if (Array.isArray(storeData.photos.slides) && storeData.photos.slides.length) {
+              STATE.slides = storeData.photos.slides;
+            }
+          }
+          if (storeData.config && typeof storeData.config === 'object') {
+            CONFIG = { ...CONFIG, ...storeData.config, hours: { ...CONFIG.hours, ...(storeData.config.hours || {}) } };
+            Storage.set(STORAGE_KEYS.CONFIG, CONFIG);
+          }
+          renderDishes();
+          renderSlides();
+          populateSettingsForm();
+        }
+      );
     }
 
     /* 8. SEGURIDAD Y CONTROL DE PIN */
+    function isAdminUnlocked() {
+      return sessionStorage.getItem('taqueria:admin_unlocked') === 'true';
+    }
+
+    function getExpectedPinLength() {
+      const len = parseInt(CONFIG.adminPinLength || (CONFIG.adminPin ? String(CONFIG.adminPin).length : 4), 10);
+      return Math.min(6, Math.max(4, isNaN(len) ? 4 : len));
+    }
+
+    function loadPinConfigOnly() {
+      const cfg = Storage.get(STORAGE_KEYS.CONFIG);
+      if (cfg && typeof cfg === 'object') {
+        CONFIG = { ...DEFAULT_CONFIG, ...cfg, hours: { ...DEFAULT_CONFIG.hours, ...(cfg.hours || {}) } };
+      } else {
+        CONFIG = { ...DEFAULT_CONFIG };
+      }
+      // Migrar PIN en texto plano a hash si existe
+      if (CONFIG.adminPin && !CONFIG.adminPinHash && window.TaqueriaCloud?.hashPin) {
+        CONFIG.adminPinLength = String(CONFIG.adminPin).length;
+        CONFIG.adminPinHash = window.TaqueriaCloud.hashPin(CONFIG.adminPin, 'taqueria-admin-v1');
+        delete CONFIG.adminPin;
+        Storage.set(STORAGE_KEYS.CONFIG, CONFIG);
+      }
+    }
+
+    function unlockAndInitAdmin() {
+      loadData();
+      renderAllViews();
+      startAdminCloudSync();
+    }
+
     function checkPinScreen() {
-      const unlocked = sessionStorage.getItem('taqueria:admin_unlocked') === 'true';
+      loadPinConfigOnly();
+      const unlocked = isAdminUnlocked();
       const screen = $('pin-screen');
       if (unlocked) {
         screen.classList.add('hidden');
-        renderAllViews();
+        unlockAndInitAdmin();
       } else {
         screen.classList.remove('hidden');
         $('pin-input-field').value = '';
@@ -1558,9 +1673,13 @@
     }
 
     function updatePinDots(val) {
-      for (let i = 0; i < 4; i++) {
+      const expectedLen = getExpectedPinLength();
+      const visibleDots = Math.max(expectedLen, (val || '').length, 4);
+      for (let i = 0; i < 6; i++) {
         const dot = $(`dot-${i}`);
-        if (i < val.length) {
+        if (!dot) continue;
+        dot.classList.toggle('hidden', i >= visibleDots);
+        if (i < (val || '').length) {
           dot.classList.remove('border-white/30');
           dot.classList.add('bg-gold', 'border-gold', 'scale-110');
         } else {
@@ -1572,13 +1691,16 @@
 
     function verifyPin(enteredPin) {
       const cleanPin = (enteredPin || '').trim();
-      const currentPin = CONFIG.adminPin || '1234';
+      const storedPin = CONFIG.adminPinHash || CONFIG.adminPin || '1234';
+      const ok = (window.TaqueriaCloud && typeof window.TaqueriaCloud.verifyPinHash === 'function')
+        ? window.TaqueriaCloud.verifyPinHash(cleanPin, storedPin, 'taqueria-admin-v1')
+        : (cleanPin === storedPin);
 
-      if (cleanPin === currentPin) {
+      if (ok) {
         sessionStorage.setItem('taqueria:admin_unlocked', 'true');
         $('pin-screen').classList.add('hidden');
         showToast('¡Panel de Administración Desbloqueado!', 'success');
-        renderAllViews();
+        unlockAndInitAdmin();
       } else {
         $('pin-error-msg').classList.remove('hidden');
         $('pin-input-field').value = '';
@@ -1591,6 +1713,12 @@
 
     function lockPanel() {
       sessionStorage.removeItem('taqueria:admin_unlocked');
+      stopAdminCloudSync();
+      STATE.orders = [];
+      STATE.customers = [];
+      ['kitchen-list-new', 'kitchen-list-preparing', 'kitchen-list-ready', 'kitchen-list-delivered', 'admin-customers-grid'].forEach(id => {
+        if ($(id)) $(id).innerHTML = '';
+      });
       checkPinScreen();
       showToast('Panel bloqueado correctamente', 'info');
     }
@@ -1660,11 +1788,11 @@
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <!-- Foto con disparador para cambiar foto rápida -->
               <div class="relative group shrink-0">
-                <img src="${escapeHtml(it.image)}" alt="" onerror="this.onerror=null;this.src='${SVG_TACO}'" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-slate-900 border border-white/10" id="dish-img-${it.id}">
+                <img src="${escapeHtml(it.image)}" alt="" onerror="this.onerror=null;this.src='${SVG_TACO}'" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-slate-900 border border-white/10" id="dish-img-${escapeHtml(it.id)}">
                 <label class="absolute inset-0 bg-slate-950/80 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center rounded-xl cursor-pointer transition-opacity text-white text-[9px] font-bold" title="Cambiar foto de este platillo">
                   <i class="fa-solid fa-camera text-xs mb-0.5 text-gold"></i>
                   <span>Cambiar</span>
-                  <input type="file" accept="image/*" class="quick-dish-file hidden" data-id="${it.id}">
+                  <input type="file" accept="image/*" class="quick-dish-file hidden" data-id="${escapeHtml(it.id)}">
                 </label>
               </div>
 
@@ -1673,7 +1801,7 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <h3 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(it.name)}</h3>
                   <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-text-muted font-medium">${escapeHtml(it.category)}</span>
-                  ${!isAvail ? '<span class="text-[9px] px-2 py-0.2 rounded-full bg-red-500/20 text-error font-extrabold border border-red-500/30 uppercase tracking-wider">Agotado</span>' : ''}
+                  ${!isAvail ? '<span class="text-[9px] px-2 py-0.5 rounded-full bg-red-500/20 text-error font-extrabold border border-red-500/30 uppercase tracking-wider">Agotado</span>' : ''}
                 </div>
                 <p class="text-[11px] text-text-muted line-clamp-1 sm:line-clamp-2 mt-0.5">${escapeHtml(it.description || 'Sin descripción')}</p>
               </div>
@@ -1684,20 +1812,20 @@
               <!-- Edición de Precio Rápida -->
               <div class="flex items-center gap-1 bg-bg-surface px-2.5 py-1 rounded-xl border border-white/10 shadow-inner" title="Editar precio directamente ($ MXN)">
                 <span class="text-xs text-gold font-extrabold">$</span>
-                <input type="number" step="0.50" min="0" value="${(it.price / 100).toFixed(2)}" class="quick-price-input in-fld w-16 sm:w-20 py-0.5 px-1 text-center font-extrabold text-gold text-xs bg-transparent border-none" data-id="${it.id}">
+                <input type="number" step="0.50" min="0" value="${(it.price / 100).toFixed(2)}" class="quick-price-input in-fld w-16 sm:w-20 py-0.5 px-1 text-center font-extrabold text-gold text-xs bg-transparent border-none" data-id="${escapeHtml(it.id)}">
               </div>
 
               <!-- Switch Rápido de Disponibilidad (Activo / Agotado) -->
-              <button type="button" class="btn-toggle-availability px-3 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 ${isAvail ? 'bg-success/15 border-success/30 text-success hover:bg-success/25' : 'bg-red-500/15 border-red-500/30 text-error hover:bg-red-500/25'}" data-id="${it.id}" title="Presiona para activar o marcar como agotado">
+              <button type="button" class="btn-toggle-availability px-3 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 ${isAvail ? 'bg-success/15 border-success/30 text-success hover:bg-success/25' : 'bg-red-500/15 border-red-500/30 text-error hover:bg-red-500/25'}" data-id="${escapeHtml(it.id)}" title="Presiona para activar o marcar como agotado">
                 ${isAvail ? '<i class="fa-solid fa-check"></i> Activo' : '<i class="fa-solid fa-ban"></i> Agotado'}
               </button>
 
               <!-- Botones de Acción (Editar y Eliminar) -->
               <div class="flex items-center gap-1.5">
-                <button type="button" class="btn-edit-dish px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-semibold shadow transition-all flex items-center gap-1" data-id="${it.id}" title="Editar platillo">
+                <button type="button" class="btn-edit-dish px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-semibold shadow transition-all flex items-center gap-1" data-id="${escapeHtml(it.id)}" title="Editar platillo">
                   <i class="fa-solid fa-pen-to-square"></i> <span class="hidden md:inline">Editar</span>
                 </button>
-                <button type="button" class="btn-delete-dish w-8 h-8 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-error border border-red-500/20 flex items-center justify-center transition-all" data-id="${it.id}" title="Eliminar platillo">
+                <button type="button" class="btn-delete-dish w-8 h-8 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-error border border-red-500/20 flex items-center justify-center transition-all" data-id="${escapeHtml(it.id)}" title="Eliminar platillo">
                   <i class="fa-solid fa-trash-can text-xs"></i>
                 </button>
               </div>

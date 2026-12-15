@@ -214,6 +214,9 @@
     }
     .card-item.card-item:active { --press: 0.97; }
     @media (hover: none) { .card-item.card-item { --rx: 0deg; --ry: 0deg; } }
+    @media (prefers-reduced-motion: reduce) {
+      .card-item.card-item { --reveal-y: 0px; --reveal-s: 1; --reveal-o: 1; --reveal-b: 0px; filter: none; }
+    }
 
     .liquid-pill-active {
       background: linear-gradient(135deg, #1E3A5F 0%, #2563eb 45%, #0ea5e9 72%, var(--orange) 135%);
@@ -377,8 +380,13 @@
       position: relative; overflow: hidden;
       border: 1px solid var(--glass-border);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 12px 30px -10px var(--shadow-ink), 0 0 18px -8px var(--glow-orange);
-      animation: toast-in 0.5s var(--spring) both;
-      transition: transform 0.5s var(--spring), opacity 0.35s ease;
+      animation: toast-in 0.5s var(--spring) forwards;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    #toast-container > div.toast-leave {
+      animation: none !important;
+      opacity: 0 !important;
+      transform: translateY(8px) !important;
     }
     #toast-container > div::after {
       content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
@@ -542,13 +550,14 @@
        ========================================================== */
     @media (max-width: 767px), (pointer: coarse) {
       :root { --blur-1: 8px; --blur-2: 12px; --blur-3: 12px; }
+      body { background-attachment: scroll !important; }
       .glass, .liquid-modal, .liquid-card, .welcome-panel, .welcome-root, .in-fld {
         backdrop-filter: blur(12px) saturate(165%) !important;
         -webkit-backdrop-filter: blur(12px) saturate(165%) !important;
       }
       .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl {
-        backdrop-filter: blur(12px) saturate(150%) !important;
-        -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+        backdrop-filter: blur(8px) saturate(140%) !important;
+        -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
       }
       .liquid-card::before, .btn-p::before { animation: none !important; }
       .liquid-card.liquid-card-active::before { opacity: 0.5; }
@@ -556,7 +565,8 @@
       .card-item.card-item { --reveal-b: 0px; filter: none; }
       .ember { display: none !important; }
       .mesh-layer { animation: none !important; }
-      .orb-a, .orb-b, .orb-c { animation: none !important; }
+      .orb-a, .orb-b, .orb-c, .welcome-orb { animation: none !important; }
+      .welcome-orb { filter: blur(60px) saturate(1.2) !important; }
       [class*="blur-["] { filter: blur(70px) !important; }
     }
     @media (max-width: 640px) {
@@ -603,7 +613,7 @@
       <div class="order-3 w-full sm:order-2 sm:w-auto sm:flex-1 sm:max-w-md sm:mx-2">
         <div class="relative w-full">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-accent text-xs"></i>
-          <input type="text" id="input-search" placeholder="Buscar tacos, gringas, bebidas..." class="w-full pl-8 pr-3 py-1.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-full text-xs text-text placeholder-text-muted focus:outline-none focus:border-gold focus:bg-white/15 shadow-inner">
+          <input type="text" id="input-search" aria-label="Buscar platillos en el menú" placeholder="Buscar tacos, gringas, bebidas..." class="w-full pl-8 pr-3 py-1.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-full text-xs text-text placeholder-text-muted focus:outline-none focus:border-gold focus:bg-white/15 shadow-inner">
         </div>
       </div>
       <div class="flex items-center gap-2 order-2 sm:order-3 shrink-0">
@@ -618,7 +628,7 @@
         <button id="btn-open-cart" class="relative px-3 py-1.5 rounded-full liquid-pill-active flex items-center gap-1.5 text-xs font-semibold text-white active:scale-95 transition-transform">
           <i class="fa-solid fa-basket-shopping text-xs"></i>
           <span class="hidden sm:inline">Carrito</span>
-          <span id="cart-counter" class="bg-white text-blue-950 text-[10px] font-extrabold px-1.5 py-0.2 rounded-full min-w-[16px] text-center shadow">0</span>
+          <span id="cart-counter" class="bg-white text-blue-950 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[16px] text-center shadow">0</span>
         </button>
       </div>
     </div>
@@ -754,7 +764,7 @@
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-1.5 pointer-events-none" aria-live="polite"></div>
 
   <!-- Custom Dialog -->
-  <div id="custom-dialog" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true">
+  <div id="custom-dialog" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
     <div class="liquid-modal rounded-3xl p-5 max-w-xs w-full text-center space-y-3 shadow-2xl">
       <div class="w-10 h-10 mx-auto rounded-full bg-gold/20 border border-gold/40 text-gold flex items-center justify-center text-lg"><i class="fa-solid fa-triangle-exclamation"></i></div>
       <h3 id="dialog-title" class="text-sm font-bold text-white">¿Estás seguro?</h3>
@@ -767,21 +777,21 @@
   </div>
 
   <!-- Customizer Modal -->
-  <div id="modal-customizer" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true">
+  <div id="modal-customizer" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="customizer-title">
     <div class="liquid-modal w-full sm:max-w-md max-h-[88vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
       <div class="px-4 py-3 border-b border-white/15 flex items-center justify-between bg-white/5">
         <div>
           <h2 id="customizer-title" class="text-sm font-bold text-white leading-tight">Personalizar</h2>
           <p id="customizer-base-price" class="text-xs text-gold font-semibold">$0.00 base</p>
         </div>
-        <button id="btn-close-customizer" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+        <button type="button" id="btn-close-customizer" aria-label="Cerrar personalizador" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
       </div>
       <div class="p-4 overflow-y-auto space-y-3.5 flex-1 text-xs" id="customizer-body"></div>
       <div class="p-3.5 border-t border-white/15 bg-white/5 backdrop-blur-xl flex items-center justify-between gap-3">
         <div class="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-2 py-1">
-          <button id="btn-qty-minus" class="w-6 h-6 rounded bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-xs">-</button>
+          <button type="button" id="btn-qty-minus" aria-label="Disminuir cantidad" class="w-6 h-6 rounded bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-xs">-</button>
           <span id="customizer-qty" class="w-5 text-center font-bold text-xs text-white">1</span>
-          <button id="btn-qty-plus" class="w-6 h-6 rounded bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-xs">+</button>
+          <button type="button" id="btn-qty-plus" aria-label="Aumentar cantidad" class="w-6 h-6 rounded bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-xs">+</button>
         </div>
         <button id="btn-customizer-submit" class="flex-1 btn-p justify-between py-2.5 px-3.5">
           <span id="customizer-submit-text">Agregar</span>
@@ -792,13 +802,13 @@
   </div>
 
   <!-- Slide-over Cart Drawer -->
-  <div id="slideover-cart" class="fixed inset-0 z-50 hidden flex justify-end bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true">
+  <div id="slideover-cart" class="fixed inset-0 z-50 hidden flex justify-end bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="cart-modal-title">
     <div class="liquid-modal border-l border-white/20 w-full sm:max-w-md h-full flex flex-col shadow-2xl">
       <div class="px-4 py-3 border-b border-white/15 flex items-center justify-between bg-white/5">
-        <div class="flex items-center gap-2"><i class="fa-solid fa-basket-shopping text-gold text-xs"></i><h2 class="text-sm font-bold text-white">Tu Pedido</h2></div>
+        <div class="flex items-center gap-2"><i class="fa-solid fa-basket-shopping text-gold text-xs"></i><h2 id="cart-modal-title" class="text-sm font-bold text-white">Tu Pedido</h2></div>
         <div class="flex items-center gap-2">
-          <button id="btn-clear-cart" class="text-xs text-error hover:text-red-400 font-medium px-2 py-0.5 rounded hover:bg-white/10 hidden">Vaciar</button>
-          <button id="btn-close-cart" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+          <button type="button" id="btn-clear-cart" class="text-xs text-error hover:text-red-400 font-medium px-2 py-0.5 rounded hover:bg-white/10 hidden">Vaciar</button>
+          <button type="button" id="btn-close-cart" aria-label="Cerrar carrito" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
         </div>
       </div>
       <div class="flex-1 overflow-y-auto p-3.5 space-y-2.5" id="cart-items-container"></div>
@@ -816,11 +826,11 @@
   </div>
 
   <!-- Checkout Modal -->
-  <div id="modal-checkout" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true">
+  <div id="modal-checkout" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
     <div class="liquid-modal w-full max-w-md max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden text-xs">
       <div class="px-4 py-2.5 border-b border-white/15 bg-white/5 flex items-center justify-between">
-        <div><h2 class="text-xs font-bold text-white">Finalizar Compra</h2><p id="checkout-step-indicator" class="text-[10px] text-text-muted">Paso 1 de 2: Entrega</p></div>
-        <button id="btn-close-checkout" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+        <div><h2 id="checkout-modal-title" class="text-xs font-bold text-white">Finalizar Compra</h2><p id="checkout-step-indicator" class="text-[10px] text-text-muted">Paso 1 de 2: Entrega</p></div>
+        <button type="button" id="btn-close-checkout" aria-label="Cerrar pago" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
       </div>
       <div class="flex-1 overflow-y-auto p-3.5 space-y-3" id="checkout-body">
         <!-- Step 1: Delivery -->
@@ -933,7 +943,7 @@
           <div id="payment-cash-form" class="space-y-2 hidden">
             <div>
               <label for="cash-amount" class="block font-medium text-text-muted mb-0.5 text-[11px]">¿Con cuánto pagas? *</label>
-              <input type="number" id="cash-amount" step="1" min="0" placeholder="0" class="in-fld font-bold">
+              <input type="number" id="cash-amount" step="0.01" min="0" placeholder="0" class="in-fld font-bold">
               <p id="err-cash-amount" class="text-error text-[10px] hidden"></p>
             </div>
             <div class="grid grid-cols-4 gap-1" id="quick-cash-buttons">
@@ -959,11 +969,11 @@
   </div>
 
   <!-- Tracker Modal -->
-  <div id="modal-tracker" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true">
+  <div id="modal-tracker" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-blue-950/65 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="tracker-order-id">
     <div class="liquid-modal w-full max-w-md max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden text-xs">
       <div class="px-4 py-2.5 border-b border-white/15 bg-white/5 flex items-center justify-between">
         <div><span class="text-[9px] text-accent font-bold uppercase tracking-wider">Rastreador en vivo</span><h2 id="tracker-order-id" class="text-xs font-bold text-white">TBT-0000</h2></div>
-        <button id="btn-close-tracker" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+        <button type="button" id="btn-close-tracker" aria-label="Cerrar rastreador" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
       </div>
       <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
         <div id="tracker-live-status-box" class="p-2 rounded-xl bg-accent/10 border border-accent/30 text-sky-200 text-[11px] flex items-center justify-between">
@@ -1029,7 +1039,7 @@
             <p class="text-[10px] text-text-muted">Guarda tus datos y ubicación para pedir más rápido</p>
           </div>
         </div>
-        <button type="button" id="btn-close-account" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+        <button type="button" id="btn-close-account" aria-label="Cerrar cuenta" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-text-muted hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark text-[10px]"></i></button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 space-y-3">
@@ -1284,8 +1294,9 @@
       { id: 'flan', name: 'Flan Napolitano', description: 'Postre casero tradicional con caramelo dorado.', price: 4500, category: 'Bebidas y Postres', image: 'https://images.unsplash.com/photo-1528975604071-b4dc52a2d18c?auto=format&fit=crop&w=800&q=70', available: true, customizer: {} }
     ];
 
+    const cloneCatalog = (list) => list.map(d => ({ ...d, customizer: d.customizer ? { ...d.customizer } : {} }));
     const STATE = {
-      menu: [...DEFAULT_CATALOG], slides: [...DEFAULT_SLIDES], cart: [], activeOrder: null,
+      menu: cloneCatalog(DEFAULT_CATALOG), slides: [...DEFAULT_SLIDES], cart: [], activeOrder: null,
       customer: null, accountEditMode: false,
       searchQuery: '', activeCategory: 'Tacos', slideIndex: 0, slideTimer: null,
       customizerItem: null, editingCartIndex: null, deliveryType: 'delivery',
@@ -1336,21 +1347,23 @@
     function checkIsOpen() {
       const now = new Date();
       if (!CONFIG.hours.days.includes(now.getDay())) return false;
-      const [oh, om] = CONFIG.hours.open.split(':').map(Number);
-      const [ch, cm] = CONFIG.hours.close.split(':').map(Number);
+      const [oh, om] = (CONFIG.hours.open || '13:00').split(':').map(Number);
+      const [ch, cm] = (CONFIG.hours.close || '23:00').split(':').map(Number);
+      const openMin = oh * 60 + om;
+      const closeMin = ch * 60 + cm;
       const cur = now.getHours() * 60 + now.getMinutes();
-      return cur >= (oh * 60 + om) && cur < (ch * 60 + cm);
+      if (closeMin <= openMin) return cur >= openMin || cur < closeMin;
+      return cur >= openMin && cur < closeMin;
     }
 
     function showToast(msg, type = 'info') {
       const cont = $('toast-container');
       const t = document.createElement('div');
       const icons = { success: 'fa-circle-check text-success', error: 'fa-circle-exclamation text-error', info: 'fa-circle-info text-accent' };
-      t.className = 'pointer-events-auto flex items-center gap-2 px-3 py-2 rounded-xl glass text-white text-xs shadow-xl transition-all duration-300 transform translate-y-2 opacity-0';
+      t.className = 'pointer-events-auto flex items-center gap-2 px-3 py-2 rounded-xl glass text-white text-xs shadow-xl';
       t.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(msg)}</span>`;
       cont.appendChild(t);
-      requestAnimationFrame(() => t.classList.remove('translate-y-2', 'opacity-0'));
-      setTimeout(() => { t.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => t.remove(), 300); }, 3500);
+      setTimeout(() => { t.classList.add('toast-leave'); setTimeout(() => t.remove(), 320); }, 3500);
     }
 
     function openDialog({ title, message, confirmText = 'Aceptar', onConfirm }) {
@@ -1396,10 +1409,20 @@
 
     function renderCategoryChips() {
       const cats = getCategories();
-      $('category-chips').innerHTML = cats.map(cat => {
+      const wrap = $('category-chips');
+      const prevScroll = wrap.scrollLeft;
+      wrap.innerHTML = cats.map(cat => {
         const a = STATE.activeCategory === cat;
         return `<button type="button" data-cat="${escapeHtml(cat)}" class="chip-cat whitespace-nowrap px-3.5 py-1 rounded-full text-xs font-semibold border transition-all ${a ? 'liquid-pill-active text-white' : 'bg-white/10 backdrop-blur-md border-white/15 text-text-muted hover:text-white hover:bg-white/20'}">${escapeHtml(cat)}</button>`;
       }).join('');
+      wrap.scrollLeft = prevScroll;
+    }
+
+    function updateActiveChipUI() {
+      $$('#category-chips .chip-cat').forEach(btn => {
+        const a = btn.getAttribute('data-cat') === STATE.activeCategory;
+        btn.className = `chip-cat whitespace-nowrap px-3.5 py-1 rounded-full text-xs font-semibold border transition-all ${a ? 'liquid-pill-active text-white' : 'bg-white/10 backdrop-blur-md border-white/15 text-text-muted hover:text-white hover:bg-white/20'}`;
+      });
     }
 
     function renderCarousel() {
@@ -1414,7 +1437,7 @@
             <p class="text-xs text-text-muted mt-0.5 line-clamp-1 max-w-sm">${escapeHtml(s.subtitle)}</p>
           </div>
         </div>`).join('');
-      dots.innerHTML = slides.map((_, i) => `<button type="button" data-slide="${i}" class="w-2 h-2 rounded-full transition-all ${i === STATE.slideIndex ? 'bg-gold w-4' : 'bg-white/40'}"></button>`).join('');
+      dots.innerHTML = slides.map((_, i) => `<button type="button" data-slide="${i}" aria-label="Ir a diapositiva ${i + 1}" class="w-2 h-2 rounded-full transition-all ${i === STATE.slideIndex ? 'bg-gold w-4' : 'bg-white/40'}"></button>`).join('');
     }
 
     function setSlide(i) {
@@ -1422,7 +1445,11 @@
       STATE.slideIndex = (i + STATE.slides.length) % STATE.slides.length;
       renderCarousel();
     }
-    function startCarousel() { stopCarousel(); STATE.slideTimer = setInterval(() => setSlide(STATE.slideIndex + 1), 5000); }
+    function startCarousel() {
+      stopCarousel();
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      STATE.slideTimer = setInterval(() => setSlide(STATE.slideIndex + 1), 5000);
+    }
     function stopCarousel() { if (STATE.slideTimer) { clearInterval(STATE.slideTimer); STATE.slideTimer = null; } }
 
     function renderMenu() {
@@ -1442,13 +1469,13 @@
           <section id="sec-${cat.replace(/\s+/g, '-').toLowerCase()}" class="menu-sec scroll-mt-36 sm:scroll-mt-28" data-category="${escapeHtml(cat)}">
             <div class="flex items-center gap-2 mb-2.5">
               <h3 class="text-base font-bold text-white">${escapeHtml(cat)}</h3>
-              <span class="text-[10px] px-2 py-0.2 rounded-full bg-white/5 text-text-muted font-semibold">${items.length}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-text-muted font-semibold">${items.length}</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               ${items.map(it => {
                 const isAvail = it.available !== false;
                 return `
-                <div class="card-item group liquid-card ${isAvail ? 'liquid-card-active cursor-pointer active:scale-[0.99]' : 'border-red-500/30 opacity-75 cursor-not-allowed'} rounded-2xl p-3 flex flex-row sm:flex-col justify-between gap-3 sm:gap-2 transition-all relative overflow-hidden" data-id="${escapeHtml(it.id)}" data-available="${isAvail}">
+                <div class="card-item group liquid-card ${isAvail ? 'liquid-card-active cursor-pointer active:scale-[0.99]' : 'border-red-500/30 opacity-75 cursor-not-allowed'} rounded-2xl p-3 flex flex-row sm:flex-col justify-between gap-3 sm:gap-2 transition-all relative overflow-hidden" data-id="${escapeHtml(it.id)}" data-available="${isAvail}" ${isAvail ? `role="button" tabindex="0" aria-label="Personalizar ${escapeHtml(it.name)}"` : ''}>
                   ${!isAvail ? `<span class="absolute top-2 right-2 sm:right-auto sm:left-2 z-10 bg-error/90 text-white font-bold text-[9px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow">Agotado</span>` : ''}
                   <div class="order-2 sm:order-1 relative w-24 h-24 sm:w-full sm:h-36 rounded-xl overflow-hidden bg-blue-950/60 border border-white/15 shrink-0 self-center sm:self-stretch">
                     <img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name)}" loading="lazy" onerror="this.onerror=null;this.src='${SVG_TACO}'" class="w-full h-full object-cover ${isAvail ? 'group-hover:scale-105' : 'grayscale'} transition-transform duration-300">
@@ -1549,13 +1576,13 @@
             ${line.notes ? `<p class="text-[10px] text-accent italic"><i class="fa-solid fa-pencil text-[8px] mr-1"></i>"${escapeHtml(line.notes)}"</p>` : ''}
             <div class="flex items-center justify-between pt-1 border-t border-white/10">
               <div class="flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-lg px-1.5 py-0.5">
-                <button type="button" class="btn-cart-minus text-text-muted hover:text-white font-bold px-1" data-index="${idx}">-</button>
+                <button type="button" aria-label="Disminuir cantidad" class="btn-cart-minus text-text-muted hover:text-white font-bold px-1" data-index="${idx}">-</button>
                 <span class="w-3 text-center font-bold text-white text-xs">${line.quantity}</span>
-                <button type="button" class="btn-cart-plus text-text-muted hover:text-white font-bold px-1" data-index="${idx}">+</button>
+                <button type="button" aria-label="Aumentar cantidad" class="btn-cart-plus text-text-muted hover:text-white font-bold px-1" data-index="${idx}">+</button>
               </div>
               <div class="flex items-center gap-2">
                 <button type="button" class="btn-cart-edit text-accent hover:underline text-[11px]" data-index="${idx}">Editar</button>
-                <button type="button" class="btn-cart-remove text-error hover:text-red-400 text-xs" data-index="${idx}"><i class="fa-solid fa-trash-can"></i></button>
+                <button type="button" aria-label="Eliminar platillo del carrito" class="btn-cart-remove text-error hover:text-red-400 text-xs" data-index="${idx}"><i class="fa-solid fa-trash-can"></i></button>
               </div>
             </div>
           </div>`;
@@ -1583,24 +1610,24 @@
 
       if (cfg.tortilla) {
         const sel = opts.tortilla || 'Maíz';
-        html += `<div class="space-y-1"><span class="font-bold text-text-muted uppercase text-[9px]">Tortilla *</span><div class="grid grid-cols-2 gap-1.5">${['Maíz','Harina'].map(t => `<label class="flex items-center justify-center py-1.5 px-2 rounded-xl border border-white/10 bg-bg-page/70 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/20 font-semibold text-xs"><input type="radio" name="opt-tortilla" value="${t}" ${sel === t ? 'checked':''} class="hidden">${t}</label>`).join('')}</div></div>`;
+        html += `<div class="space-y-1"><span class="font-bold text-text-muted uppercase text-[9px]">Tortilla *</span><div class="grid grid-cols-2 gap-1.5">${['Maíz','Harina'].map(t => `<label class="flex items-center justify-center py-1.5 px-2 rounded-xl border border-white/10 bg-bg-page/70 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold font-semibold text-xs"><input type="radio" name="opt-tortilla" value="${t}" ${sel === t ? 'checked':''} class="sr-only">${t}</label>`).join('')}</div></div>`;
       } else if (cfg.tortillaFixed) {
         html += `<div class="p-2 rounded-xl bg-bg-page/50 border border-white/5 flex justify-between text-xs"><span class="text-text-muted">Tortilla:</span><span class="font-bold text-white">${escapeHtml(cfg.tortillaFixed)}</span></div>`;
       }
 
       if (cfg.meat) {
         const selMeat = opts.meat || '';
-        html += `<div class="space-y-1"><span class="font-bold text-text-muted uppercase text-[9px]">Carne *</span><div class="grid grid-cols-3 gap-1.5">${['Pastor','Bistec','Suadero'].map(m => `<label class="flex items-center justify-center py-1.5 rounded-xl border border-white/10 bg-bg-page/70 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/20 font-semibold text-xs text-center"><input type="radio" name="opt-meat" value="${m}" ${selMeat === m ? 'checked':''} class="hidden">${m}</label>`).join('')}</div><p id="err-cust-meat" class="text-error text-[10px] hidden">Elige la carne</p></div>`;
+        html += `<div class="space-y-1"><span class="font-bold text-text-muted uppercase text-[9px]">Carne *</span><div class="grid grid-cols-3 gap-1.5">${['Pastor','Bistec','Suadero'].map(m => `<label class="flex items-center justify-center py-1.5 rounded-xl border border-white/10 bg-bg-page/70 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold font-semibold text-xs text-center"><input type="radio" name="opt-meat" value="${m}" ${selMeat === m ? 'checked':''} class="sr-only">${m}</label>`).join('')}</div><p id="err-cust-meat" class="text-error text-[10px] hidden">Elige la carne</p></div>`;
       }
 
       if (cfg.flavor) {
         const selFlav = opts.flavor || '';
-        html += `<div class="space-y-1"><span class="font-bold text-text-muted uppercase text-[9px]">Sabor *</span><div class="grid grid-cols-2 sm:grid-cols-4 gap-1">${['Cola','Naranja','Toronja','Limón'].map(f => `<label class="flex items-center justify-center py-1.5 rounded-xl border border-white/10 bg-bg-page/70 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/20 font-semibold text-xs text-center"><input type="radio" name="opt-flavor" value="${f}" ${selFlav === f ? 'checked':''} class="hidden">${f}</label>`).join('')}</div><p id="err-cust-flavor" class="text-error text-[10px] hidden">Elige un sabor</p></div>`;
+        html += `<div class="space-y-1"><span class="font-bold text-text-muted uppercase text-[9px]">Sabor *</span><div class="grid grid-cols-2 sm:grid-cols-4 gap-1">${['Cola','Naranja','Toronja','Limón'].map(f => `<label class="flex items-center justify-center py-1.5 rounded-xl border border-white/10 bg-bg-page/70 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold font-semibold text-xs text-center"><input type="radio" name="opt-flavor" value="${f}" ${selFlav === f ? 'checked':''} class="sr-only">${f}</label>`).join('')}</div><p id="err-cust-flavor" class="text-error text-[10px] hidden">Elige un sabor</p></div>`;
       }
 
       if (cfg.toppings) {
         const selTop = opts.toppings || 'Con cebolla y cilantro';
-        html += `<div class="space-y-1"><span class="font-bold text-text-muted uppercase text-[9px]">Verdura</span><div class="grid grid-cols-2 gap-1.5">${['Con cebolla y cilantro','Sin verdura'].map(top => `<label class="flex items-center justify-center py-1.5 px-2 rounded-xl border border-white/10 bg-bg-page/70 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/20 font-semibold text-xs text-center"><input type="radio" name="opt-toppings" value="${top}" ${selTop === top ? 'checked':''} class="hidden">${top}</label>`).join('')}</div></div>`;
+        html += `<div class="space-y-1"><span class="font-bold text-text-muted uppercase text-[9px]">Verdura</span><div class="grid grid-cols-2 gap-1.5">${['Con cebolla y cilantro','Sin verdura'].map(top => `<label class="flex items-center justify-center py-1.5 px-2 rounded-xl border border-white/10 bg-bg-page/70 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold font-semibold text-xs text-center"><input type="radio" name="opt-toppings" value="${top}" ${selTop === top ? 'checked':''} class="sr-only">${top}</label>`).join('')}</div></div>`;
       }
 
       if (cfg.salsas) {
@@ -1629,7 +1656,7 @@
         notEl.addEventListener('input', () => { lenEl.textContent = `${notEl.value.length}/200`; });
       }
 
-      body.addEventListener('change', updateCustomizerLiveTotal);
+      body.onchange = updateCustomizerLiveTotal;
       updateCustomizerLiveTotal();
 
       $('modal-customizer').classList.remove('hidden');
@@ -1734,14 +1761,20 @@
     }
     function closeCheckout() { $('modal-checkout').classList.add('hidden'); lockScroll(false); }
 
-    function updateTableModeBanner() {
+    function updateTableModeBanner(normalizeInputs = false) {
       const banner = $('table-mode-banner');
       if (!banner) return;
       if (STATE.deliveryType === 'table') {
         const saved = Storage.get(STORAGE_KEYS.DELIVERY) || {};
-        const tNum = $('home-table-number')?.value || $('del-table-number')?.value || saved.tableNumber || '1';
-        if ($('home-table-number')) $('home-table-number').value = tNum;
-        if ($('del-table-number')) $('del-table-number').value = tNum;
+        const homeEl = $('home-table-number');
+        const delEl = $('del-table-number');
+        const rawHome = homeEl ? homeEl.value.trim() : '';
+        const rawDel = delEl ? delEl.value.trim() : '';
+        const tNum = rawHome || rawDel || saved.tableNumber || '1';
+        if (normalizeInputs) {
+          if (homeEl) homeEl.value = tNum;
+          if (delEl) delEl.value = tNum;
+        }
         $('table-mode-label').textContent = `Mesa ${tNum}`;
         banner.classList.remove('hidden');
       } else {
@@ -1772,7 +1805,7 @@
       $('table-info').classList.toggle('hidden', !isTable);
       $('pickup-store-address').textContent = CONFIG.address;
       $('del-phone-label').textContent = isTable ? 'Teléfono (Opcional en mesa)' : 'Teléfono (10 dígitos) *';
-      updateTableModeBanner();
+      updateTableModeBanner(true);
       renderCartDrawer();
     }
 
@@ -1844,7 +1877,7 @@
           notes: $('del-notes').value.trim(),
           gps: STATE.gpsCoords || null
         });
-        updateTableModeBanner();
+        updateTableModeBanner(true);
       }
       return ok;
     }
@@ -1865,8 +1898,37 @@
       }
     }
 
+    function isValidCardExpiry(exp) {
+      const m = /^(\d{2})\/(\d{2})$/.exec(exp);
+      if (!m) return false;
+      const month = parseInt(m[1], 10);
+      const year = 2000 + parseInt(m[2], 10);
+      if (month < 1 || month > 12) return false;
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth() + 1;
+      return year > curYear || (year === curYear && month >= curMonth);
+    }
+
     function submitCheckout() {
-      const { total } = calculateCart();
+      const unavailable = STATE.cart.find(line => {
+        const it = STATE.menu.find(m => m.id === line.itemId);
+        return !it || it.available === false;
+      });
+      if (unavailable) {
+        showToast('Uno o más platillos de tu carrito se agotaron. Actualiza tu pedido.', 'error');
+        renderMenu();
+        renderCartDrawer();
+        closeCheckout();
+        openCart();
+        return;
+      }
+      const { deliveryFee, total } = calculateCart();
+      if (!STATE.cart.length) {
+        showToast('Tu carrito está vacío.', 'error');
+        closeCheckout();
+        return;
+      }
       let cashPaid = 0;
       if (STATE.paymentMethod === 'card') {
         const num = $('card-number').value.replace(/\D/g, '');
@@ -1878,7 +1940,7 @@
         let cardOk = true;
         if (!validateLuhn(num)) { errN.textContent = 'Número de tarjeta inválido'; errN.classList.remove('hidden'); cardOk = false; } else errN.classList.add('hidden');
         if (!holder) { errH.textContent = 'Nombre de titular obligatorio'; errH.classList.remove('hidden'); cardOk = false; } else errH.classList.add('hidden');
-        if (!/^\d{2}\/\d{2}$/.test(exp)) { errE.textContent = 'Formato MM/AA requerido'; errE.classList.remove('hidden'); cardOk = false; } else errE.classList.add('hidden');
+        if (!isValidCardExpiry(exp)) { errE.textContent = 'Fecha inválida o vencida (MM/AA)'; errE.classList.remove('hidden'); cardOk = false; } else errE.classList.add('hidden');
         if (cvv.length < 3) { errC.textContent = 'CVV inválido'; errC.classList.remove('hidden'); cardOk = false; } else errC.classList.add('hidden');
 
         if (!cardOk) return;
@@ -1900,7 +1962,9 @@
 
       const del = Storage.get(STORAGE_KEYS.DELIVERY) || {};
       if (STATE.gpsCoords && !del.gps) del.gps = STATE.gpsCoords;
-      const orderId = 'TBT-' + Math.floor(1000 + Math.random() * 9000);
+      const orderId = (window.TaqueriaCloud && typeof window.TaqueriaCloud.generateOrderId === 'function')
+        ? window.TaqueriaCloud.generateOrderId()
+        : ('TBT-' + Date.now().toString(36).slice(-4).toUpperCase() + Math.floor(1000 + Math.random() * 9000));
       const order = {
         id: orderId,
         createdAt: Date.now(),
@@ -1910,6 +1974,7 @@
         customerId: STATE.customer?.phone || null,
         items: [...STATE.cart],
         deliveryType: STATE.deliveryType,
+        deliveryFee,
         paymentMethod: STATE.paymentMethod,
         cashPaid,
         cashChange: STATE.paymentMethod === 'cash' ? Math.max(0, cashPaid - total) : 0,
@@ -1950,6 +2015,14 @@
     function checkActiveOrder() {
       const saved = Storage.get(STORAGE_KEYS.ORDER);
       if (saved && saved.id) {
+        const ageMs = Date.now() - (saved.updatedAt || saved.createdAt || 0);
+        const isFinished = saved.stage === 4 || saved.status === 'cancelled';
+        if (isFinished && ageMs > 2 * 60 * 60 * 1000) {
+          Storage.remove(STORAGE_KEYS.ORDER);
+          STATE.activeOrder = null;
+          updateTrackerBanner();
+          return;
+        }
         STATE.activeOrder = saved;
         updateTrackerBanner();
         subscribeActiveOrderCloud(saved.id);
@@ -1991,7 +2064,7 @@
       } else {
         mapsBtn.classList.remove('hidden');
         const gps = ord.deliveryInfo?.gps;
-        if (ord.deliveryType === 'delivery' && gps && typeof gps.lat === 'number' && typeof gps.lng === 'number') {
+        if (ord.deliveryType === 'delivery' && gps && Number.isFinite(gps.lat) && Number.isFinite(gps.lng)) {
           mapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${gps.lat},${gps.lng}`;
         } else {
           const dest = encodeURIComponent(ord.deliveryType === 'delivery' ? `${ord.deliveryInfo.street} ${ord.deliveryInfo.numExt}, ${ord.deliveryInfo.colonia}` : CONFIG.address);
@@ -1999,7 +2072,9 @@
         }
       }
 
-      if (CONFIG.whatsappNumber) {
+      const wa = $('btn-whatsapp-order');
+      const waDigits = String(CONFIG.whatsappNumber || '').replace(/\D/g, '');
+      if (waDigits) {
         let msg = `*¡Hola! Nuevo pedido en ${CONFIG.name}*` + '\n';
         msg += `*Folio:* ${ord.id}\n`;
         msg += `*Tipo:* ${typeLabel}\n`;
@@ -2007,7 +2082,7 @@
         if (ord.deliveryType === 'delivery' && ord.deliveryInfo?.street) {
           msg += `*Dirección:* ${ord.deliveryInfo.street} ${ord.deliveryInfo.numExt || ''}, Col. ${ord.deliveryInfo.colonia || ''}\n`;
           if (ord.deliveryInfo.notes) msg += `*Ref:* ${ord.deliveryInfo.notes}\n`;
-          if (ord.deliveryInfo.gps?.lat && ord.deliveryInfo.gps?.lng) {
+          if (Number.isFinite(ord.deliveryInfo.gps?.lat) && Number.isFinite(ord.deliveryInfo.gps?.lng)) {
             msg += `*Ubicación GPS:* https://maps.google.com/?q=${ord.deliveryInfo.gps.lat},${ord.deliveryInfo.gps.lng}\n`;
           }
         }
@@ -2027,9 +2102,10 @@
           if (l.notes) msg += ` | Nota: ${l.notes}`;
           msg += '\n';
         });
-        const wa = $('btn-whatsapp-order');
-        wa.href = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`;
+        wa.href = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
         wa.classList.remove('hidden');
+      } else {
+        wa.classList.add('hidden');
       }
 
       $('modal-tracker').classList.remove('hidden');
@@ -2037,7 +2113,11 @@
       runTrackerLoop();
     }
 
-    function closeTracker() { $('modal-tracker').classList.add('hidden'); lockScroll(false); }
+    function closeTracker() {
+      if (STATE.trackerTimer) { clearInterval(STATE.trackerTimer); STATE.trackerTimer = null; }
+      $('modal-tracker').classList.add('hidden');
+      lockScroll(false);
+    }
 
     function runTrackerLoop() {
       if (STATE.trackerTimer) clearInterval(STATE.trackerTimer);
@@ -2115,7 +2195,7 @@
     }
 
     function buildMapsUrl(gps) {
-      if (!gps || typeof gps.lat !== 'number' || typeof gps.lng !== 'number') return '';
+      if (!gps || !Number.isFinite(gps.lat) || !Number.isFinite(gps.lng)) return '';
       return `https://www.google.com/maps/search/?api=1&query=${gps.lat},${gps.lng}`;
     }
 
@@ -2128,7 +2208,7 @@
 
     function syncLocationUI() {
       const gps = STATE.gpsCoords;
-      const hasGps = !!(gps && typeof gps.lat === 'number' && typeof gps.lng === 'number');
+      const hasGps = !!(gps && Number.isFinite(gps.lat) && Number.isFinite(gps.lng));
       const mapsUrl = hasGps ? buildMapsUrl(gps) : '';
       const coordsText = hasGps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : '';
 
@@ -2196,6 +2276,18 @@
       if (profMaps) {
         if (hasGps) { profMaps.href = mapsUrl; profMaps.classList.remove('hidden'); }
         else profMaps.classList.add('hidden');
+      }
+
+      // 6. Welcome screen GPS UI
+      const wLbl = $('welcome-gps-label'), wSt = $('welcome-gps-status');
+      if (wLbl) {
+        wLbl.textContent = hasGps ? 'Ubicación activada ✓ (Actualizar)' : 'Permitir ubicación';
+      }
+      if (wSt && hasGps) {
+        wSt.className = 'p-1.5 rounded-lg border bg-success/10 border-success/30 text-success text-[10px] block';
+        wSt.textContent = 'Ubicación activada ✓ Lista para calcular tu entrega.';
+      } else if (wSt && !hasGps) {
+        wSt.className = 'hidden p-1.5 rounded-lg border text-[10px] text-left';
       }
     }
 
@@ -2453,12 +2545,17 @@
       if (!ok) return;
 
       const existing = STATE.customer && STATE.customer.phone === phone ? STATE.customer : getLocalCustomersMap()[phone];
+      const hashedPin = pin
+        ? ((window.TaqueriaCloud && typeof window.TaqueriaCloud.hashPin === 'function')
+            ? window.TaqueriaCloud.hashPin(pin, phone)
+            : pin)
+        : (existing?.pin || '');
       const customer = {
         id: phone,
         name,
         phone,
         email,
-        pin: pin || '',
+        pin: hashedPin,
         consentAt: existing?.consentAt || Date.now(),
         createdAt: existing?.createdAt || Date.now(),
         updatedAt: Date.now(),
@@ -2488,25 +2585,32 @@
         return;
       }
 
-      let found = getLocalCustomersMap()[phone] || null;
-      if (!found && window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) {
+      let found = null;
+      if (window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) {
         const btn = $('btn-login-submit');
         btn.disabled = true;
         try {
-          found = await window.TaqueriaCloud.get(`customers/${phone}`);
+          const remote = await window.TaqueriaCloud.get(`customers/${phone}`);
+          if (remote && remote.phone) found = remote;
         } catch (ex) {}
         btn.disabled = false;
       }
+      if (!found) found = getLocalCustomersMap()[phone] || null;
 
       if (!found || !found.phone) {
         err.textContent = 'No encontramos una cuenta con ese teléfono. Regístrate en la otra pestaña.';
         err.classList.remove('hidden');
         return;
       }
-      if (found.pin && found.pin !== pin) {
-        err.textContent = 'El PIN es incorrecto.';
-        err.classList.remove('hidden');
-        return;
+      if (found.pin) {
+        const pinValid = (window.TaqueriaCloud && typeof window.TaqueriaCloud.verifyPinHash === 'function')
+          ? window.TaqueriaCloud.verifyPinHash(pin, found.pin, phone)
+          : (found.pin === pin);
+        if (!pinValid) {
+          err.textContent = 'El PIN es incorrecto.';
+          err.classList.remove('hidden');
+          return;
+        }
       }
 
       err.classList.add('hidden');
@@ -2518,7 +2622,16 @@
     function logoutCustomer() {
       STATE.customer = null;
       STATE.accountEditMode = false;
+      STATE.gpsCoords = null;
       Storage.remove(STORAGE_KEYS.CUSTOMER);
+      const savedDel = Storage.get(STORAGE_KEYS.DELIVERY);
+      if (savedDel && typeof savedDel === 'object') {
+        Storage.set(STORAGE_KEYS.DELIVERY, {
+          type: savedDel.type || STATE.deliveryType || 'delivery',
+          tableNumber: savedDel.tableNumber || ''
+        });
+      }
+      syncLocationUI();
       syncAccountUI();
       showToast('Sesión cerrada', 'info');
     }
@@ -2533,10 +2646,13 @@
       $('footer-phone').innerHTML = `<i class="fa-solid fa-phone mr-1 text-gold"></i> ${escapeHtml(CONFIG.phone)}`;
       $('footer-address').innerHTML = `<i class="fa-solid fa-location-dot mr-1 text-gold"></i> ${escapeHtml(CONFIG.address)}`;
       $('footer-hours').innerHTML = `<i class="fa-regular fa-clock mr-1 text-gold"></i> Lun - Dom: ${escapeHtml(CONFIG.hours.open)} a ${escapeHtml(CONFIG.hours.close)}`;
-      if (CONFIG.whatsappNumber) {
-        const wa = $('footer-whatsapp');
-        wa.href = `https://wa.me/${CONFIG.whatsappNumber}`;
+      const wa = $('footer-whatsapp');
+      const waDigits = String(CONFIG.whatsappNumber || '').replace(/\D/g, '');
+      if (waDigits) {
+        wa.href = `https://wa.me/${waDigits}`;
         wa.classList.remove('hidden');
+      } else {
+        wa.classList.add('hidden');
       }
       renderStatusBadge();
       renderCartDrawer();
@@ -2547,7 +2663,7 @@
       if (Array.isArray(savedMenu) && savedMenu.length > 0) {
         STATE.menu = savedMenu;
       } else {
-        STATE.menu = DEFAULT_CATALOG.map(d => ({ ...d }));
+        STATE.menu = cloneCatalog(DEFAULT_CATALOG);
         // Load photo overrides if any
         const s = Storage.get(STORAGE_KEYS.PHOTOS);
         if (s?.overrides) {
@@ -2578,30 +2694,49 @@
         const b = e.target.closest('.chip-cat');
         if (!b) return;
         const cat = b.getAttribute('data-cat');
-        STATE.activeCategory = cat; renderCategoryChips();
+        STATE.activeCategory = cat;
+        if (STATE.searchQuery.trim()) {
+          STATE.searchQuery = '';
+          $('input-search').value = '';
+          renderMenu();
+        }
+        updateActiveChipUI();
         $('sec-' + cat.replace(/\s+/g, '-').toLowerCase())?.scrollIntoView({ behavior: 'smooth' });
       });
 
+      let scrollSpyPending = false;
       window.addEventListener('scroll', () => {
-        let cur = STATE.activeCategory;
-        $$('.menu-sec').forEach(s => {
-          if (s.getBoundingClientRect().top <= 140) cur = s.getAttribute('data-category');
+        if (scrollSpyPending) return;
+        scrollSpyPending = true;
+        requestAnimationFrame(() => {
+          scrollSpyPending = false;
+          let cur = STATE.activeCategory;
+          $$('.menu-sec').forEach(s => {
+            if (s.getBoundingClientRect().top <= 140) cur = s.getAttribute('data-category');
+          });
+          if (cur && cur !== STATE.activeCategory) { STATE.activeCategory = cur; updateActiveChipUI(); }
         });
-        if (cur && cur !== STATE.activeCategory) { STATE.activeCategory = cur; renderCategoryChips(); }
       }, { passive: true });
 
+      const openCard = (card) => {
+        if (!card) return;
+        if (card.getAttribute('data-available') === 'false') {
+          showToast('Este platillo está agotado temporalmente.', 'error');
+          return;
+        }
+        openCustomizer(card.getAttribute('data-id'));
+      };
       $('menu-container').addEventListener('click', e => {
         if (e.target.id === 'btn-reset-search') {
           STATE.searchQuery = ''; $('input-search').value = ''; renderMenu(); return;
         }
+        openCard(e.target.closest('.card-item'));
+      });
+      $('menu-container').addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.target.closest('button')) return;
         const card = e.target.closest('.card-item');
-        if (card) {
-          if (card.getAttribute('data-available') === 'false') {
-            showToast('Este platillo está agotado temporalmente.', 'error');
-            return;
-          }
-          openCustomizer(card.getAttribute('data-id'));
-        }
+        if (card) { e.preventDefault(); openCard(card); }
       });
 
       $('carousel-prev').addEventListener('click', () => setSlide(STATE.slideIndex - 1));
@@ -2690,23 +2825,27 @@
       $('home-mode-table')?.addEventListener('click', () => persistServiceMode('table'));
       $('home-mode-pickup')?.addEventListener('click', () => persistServiceMode('pickup'));
       $('home-mode-delivery')?.addEventListener('click', () => persistServiceMode('delivery'));
-      $('home-table-number')?.addEventListener('input', () => {
-        const val = String(Math.max(1, parseInt($('home-table-number').value || '1', 10) || 1));
-        if ($('del-table-number')) $('del-table-number').value = val;
-        const saved = Storage.get(STORAGE_KEYS.DELIVERY) || {};
-        saved.tableNumber = val;
-        Storage.set(STORAGE_KEYS.DELIVERY, saved);
-        updateTableModeBanner();
+      const syncTableInputs = (raw, sourceEl, peerEl, normalize) => {
+        const cleaned = String(raw || '').replace(/\D/g, '').slice(0, 2);
+        if (sourceEl && sourceEl.value !== cleaned && normalize) sourceEl.value = cleaned;
+        const finalVal = cleaned ? String(Math.max(1, parseInt(cleaned, 10) || 1)) : (normalize ? '1' : '');
+        if (normalize && sourceEl) sourceEl.value = finalVal;
+        if (peerEl) peerEl.value = finalVal;
+        if (finalVal) {
+          const saved = Storage.get(STORAGE_KEYS.DELIVERY) || {};
+          saved.tableNumber = finalVal;
+          Storage.set(STORAGE_KEYS.DELIVERY, saved);
+        }
+        updateTableModeBanner(normalize);
         renderCartDrawer();
-      });
+      };
+      $('home-table-number')?.addEventListener('input', () => syncTableInputs($('home-table-number').value, $('home-table-number'), $('del-table-number'), false));
+      $('home-table-number')?.addEventListener('blur', () => syncTableInputs($('home-table-number').value, $('home-table-number'), $('del-table-number'), true));
       $('type-delivery').addEventListener('click', () => persistServiceMode('delivery'));
       $('type-pickup').addEventListener('click', () => persistServiceMode('pickup'));
       $('type-table').addEventListener('click', () => persistServiceMode('table'));
-      $('del-table-number')?.addEventListener('input', () => {
-        if ($('home-table-number')) $('home-table-number').value = $('del-table-number').value;
-        updateTableModeBanner();
-        renderCartDrawer();
-      });
+      $('del-table-number')?.addEventListener('input', () => syncTableInputs($('del-table-number').value, $('del-table-number'), $('home-table-number'), false));
+      $('del-table-number')?.addEventListener('blur', () => syncTableInputs($('del-table-number').value, $('del-table-number'), $('home-table-number'), true));
       $('btn-use-gps').addEventListener('click', () => requestGPS($('btn-use-gps'), $('gps-btn-label'), $('gps-status')));
       $('btn-home-gps')?.addEventListener('click', () => requestGPS($('btn-home-gps'), $('home-gps-btn-label'), null));
       $('btn-acc-gps')?.addEventListener('click', () => requestGPS($('btn-acc-gps'), $('acc-gps-btn-label'), $('acc-gps-status')));
@@ -2756,7 +2895,7 @@
       $('btn-close-tracker').addEventListener('click', closeTracker);
       $('btn-new-order').addEventListener('click', resetOrder);
 
-      $('dialog-confirm').addEventListener('click', () => { if (STATE.dialogCallback) STATE.dialogCallback(); closeDialog(); });
+      $('dialog-confirm').addEventListener('click', () => { const cb = STATE.dialogCallback; closeDialog(); if (cb) cb(); });
       $('dialog-cancel').addEventListener('click', closeDialog);
 
       /* Modal Backdrop Click and Escape handling */
@@ -2885,6 +3024,7 @@
       checkActiveOrder();
       startCarousel();
       initEvents();
+      setInterval(renderStatusBadge, 60000);
       startClientStoreCloudSync();
 
       // Canal de comunicación en tiempo real con la cocina (admin.html)
@@ -2933,7 +3073,7 @@
          NOTA: Google Sign-In y el GPS del navegador solo funcionan con https://
          o http://localhost. Si abres el archivo con file:// quedan desactivados. */
       const GOOGLE_CLIENT_ID = "TU_CLIENT_ID.apps.googleusercontent.com";
-      const GOOGLE_READY = /^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID);
+      const GOOGLE_READY = !!GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.startsWith('TU_CLIENT_ID') && /^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID);
       const K = { GOOGLE: 'taqueria:v1:google', WELCOME: 'taqueria:v1:welcome' };
 
       const $id = (i) => document.getElementById(i);
@@ -2943,6 +3083,7 @@
       const welcomeEl = $id('welcome-screen');
       let googleUser = readJSON(K.GOOGLE) || null;
       let gsiBooted = false;
+      let welcomeHideTimer = null;
 
       /* ---------- Portada: abrir / cerrar ---------- */
       function setInert(on) {
@@ -2958,6 +3099,7 @@
       }
       function openWelcome() {
         if (!welcomeEl) return;
+        if (welcomeHideTimer) { clearTimeout(welcomeHideTimer); welcomeHideTimer = null; }
         welcomeEl.classList.remove('closing');
         welcomeEl.classList.remove('hidden');
         try { welcomeEl.removeAttribute('hidden'); } catch (e) {}
@@ -2973,10 +3115,12 @@
       }
       function closeWelcome(mode) {
         if (!welcomeEl) return;
+        if (welcomeHideTimer) { clearTimeout(welcomeHideTimer); welcomeHideTimer = null; }
         if (mode) writeJSON(K.WELCOME, { mode: mode, at: Date.now() });
         setInert(false);
         welcomeEl.classList.add('closing');
-        setTimeout(() => {
+        welcomeHideTimer = setTimeout(() => {
+          welcomeHideTimer = null;
           welcomeEl.classList.add('hidden');
           try { welcomeEl.setAttribute('hidden', ''); } catch (e) {}
           welcomeEl.classList.remove('closing');
@@ -3022,7 +3166,9 @@
           const bin = atob(part);
           const bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          return JSON.parse(new TextDecoder().decode(bytes));
+          const obj = JSON.parse(new TextDecoder().decode(bytes));
+          if (!obj || (obj.exp && (obj.exp * 1000) < Date.now()) || (obj.aud && obj.aud !== GOOGLE_CLIENT_ID)) return null;
+          return obj;
         } catch (e) { return null; }
       }
       function handleGoogleCredential(response) {
@@ -3092,9 +3238,20 @@
           }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' })
         : null;
       function observeMenuCards() {
-        document.querySelectorAll('.card-item:not([data-reveal-obs])').forEach(card => {
+        const cards = document.querySelectorAll('.card-item:not([data-reveal-obs])');
+        cards.forEach(card => {
           card.setAttribute('data-reveal-obs', '1');
-          if (cardIO) cardIO.observe(card); else card.classList.add('revealed');
+          if (cardIO) {
+            cardIO.observe(card);
+            setTimeout(() => {
+              if (!card.classList.contains('revealed')) {
+                const r = card.getBoundingClientRect();
+                if (r.top < window.innerHeight + 120) card.classList.add('revealed');
+              }
+            }, 450);
+          } else {
+            card.classList.add('revealed');
+          }
         });
       }
       const menuMO = new MutationObserver(() => { requestAnimationFrame(observeMenuCards); });
@@ -3131,6 +3288,7 @@
 
       /* ---------- Parte C: rebote del contador, pulso naranja e ícono volador ---------- */
       let flyOrigin = null;
+      const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       document.addEventListener('click', (e) => {
         const t = e.target;
         if (!t || !t.closest) return;
@@ -3138,10 +3296,12 @@
         if (b) { const r = b.getBoundingClientRect(); if (r.width) flyOrigin = r; }
       }, true);
       function flyToCart() {
+        const or = flyOrigin;
+        flyOrigin = null;
+        if (prefersReducedMotion() || !or || !or.width) return;
         const floatBar = $id('floating-cart-bar');
         const targetEl = (floatBar && !floatBar.classList.contains('hidden')) ? $id('btn-floating-cart') : $id('btn-open-cart');
-        const or = flyOrigin || ($id('btn-customizer-submit') ? $id('btn-customizer-submit').getBoundingClientRect() : null);
-        if (!targetEl || !or || !or.width) return;
+        if (!targetEl) return;
         const tr = targetEl.getBoundingClientRect();
         const fly = document.createElement('div');
         fly.className = 'fly-taco';
@@ -3161,9 +3321,15 @@
       }
       const cartCounter = $id('cart-counter');
       let lastCartCount = cartCounter ? (parseInt(cartCounter.textContent, 10) || 0) : 0;
+      let cartObserverReady = false;
       if (cartCounter) {
         new MutationObserver(() => {
           const n = parseInt(cartCounter.textContent, 10) || 0;
+          if (!cartObserverReady) {
+            cartObserverReady = true;
+            lastCartCount = n;
+            return;
+          }
           if (n > lastCartCount) {
             cartCounter.classList.remove('cart-bounce');
             void cartCounter.offsetWidth;
@@ -3188,6 +3354,13 @@
         if (welcomeEventsBound) return;
         welcomeEventsBound = true;
         $id('btn-welcome-open')?.addEventListener('click', openWelcome);
+        $id('btn-welcome-google')?.addEventListener('click', () => {
+          if (!GOOGLE_READY) {
+            showGoogleNotice('El acceso con Google aún no está configurado (falta el Client ID). Puedes continuar sin registro.');
+          } else if (window.google && window.google.accounts && window.google.accounts.id) {
+            window.google.accounts.id.prompt();
+          }
+        });
         $id('btn-welcome-guest')?.addEventListener('click', () => closeWelcome('guest'));
         $id('btn-welcome-account')?.addEventListener('click', () => {
           closeWelcome('account');
@@ -3206,20 +3379,6 @@
           gpsBtn.addEventListener('click', () => {
             const lbl = $id('welcome-gps-label'), st = $id('welcome-gps-status');
             if (typeof requestGPS === 'function') requestGPS(gpsBtn, lbl, st);
-            const t0 = Date.now();
-            const prevAt = (STATE.gpsCoords && STATE.gpsCoords.updatedAt) || 0;
-            const iv = setInterval(() => {
-              const gps = STATE.gpsCoords;
-              if (gps && gps.updatedAt && gps.updatedAt > Math.max(prevAt, t0 - 1500)) {
-                clearInterval(iv);
-                if (st) {
-                  st.className = 'p-1.5 rounded-lg border bg-success/10 border-success/30 text-success text-[10px] block';
-                  st.textContent = 'Ubicación activada ✓ Lista para calcular tu entrega.';
-                }
-              } else if (Date.now() - t0 > 15000) {
-                clearInterval(iv);
-              }
-            }, 600);
           });
         }
       }
@@ -3240,7 +3399,10 @@
       }
 
       /* ---------- Arranque ---------- */
+      let enhancementInitDone = false;
       function init() {
+        if (enhancementInitDone) { observeMenuCards(); return; }
+        enhancementInitDone = true;
         try { applyGoogleBadge(); } catch (e) {}
         try { refreshWelcomeSessionUI(); } catch (e) {}
         try { initWelcomeEvents(); } catch (e) {}
@@ -3248,8 +3410,8 @@
         try { ensureUnblocked(); } catch (e) {}
         try { if (welcomeEl && !welcomeEl.classList.contains('hidden')) bootGoogle(); } catch (e) {}
       }
-      init();
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
     })();
   </script>
 </body>
