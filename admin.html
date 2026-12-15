@@ -1869,7 +1869,8 @@
       $('set-address').value = CONFIG.address || '';
       $('set-hours-open').value = CONFIG.hours?.open || '13:00';
       $('set-hours-close').value = CONFIG.hours?.close || '23:00';
-      $('set-delivery-fee').value = (CONFIG.deliveryFee || 2500) / 100;
+      const feeCents = Number.isFinite(CONFIG.deliveryFee) ? CONFIG.deliveryFee : 2500;
+      $('set-delivery-fee').value = (feeCents / 100).toFixed(2).replace(/\.00$/, '');
       $('set-pin').value = '';
       $('set-pin-confirm').value = '';
       $('pin-change-error').classList.add('hidden');
@@ -1887,14 +1888,15 @@
       const newAddress = $('set-address').value.trim();
       const openH = $('set-hours-open').value;
       const closeH = $('set-hours-close').value;
-      const feeVal = parseFloat($('set-delivery-fee').value) || 25;
+      const parsedFee = parseFloat($('set-delivery-fee').value);
+      const feeVal = (!isNaN(parsedFee) && parsedFee >= 0) ? parsedFee : 25;
 
       const newPin = $('set-pin').value.trim();
       const confirmPin = $('set-pin-confirm').value.trim();
 
       if (newPin) {
-        if (newPin.length < 4 || newPin.length > 6) {
-          $('pin-change-error').textContent = 'El PIN debe tener entre 4 y 6 dígitos.';
+        if (!/^\d{4,6}$/.test(newPin)) {
+          $('pin-change-error').textContent = 'El PIN debe tener entre 4 y 6 dígitos numéricos.';
           $('pin-change-error').classList.remove('hidden');
           return;
         }
@@ -1903,14 +1905,20 @@
           $('pin-change-error').classList.remove('hidden');
           return;
         }
-        CONFIG.adminPin = newPin;
+        CONFIG.adminPinLength = newPin.length;
+        if (window.TaqueriaCloud && typeof window.TaqueriaCloud.hashPin === 'function') {
+          CONFIG.adminPinHash = window.TaqueriaCloud.hashPin(newPin, 'taqueria-admin-v1');
+          delete CONFIG.adminPin;
+        } else {
+          CONFIG.adminPin = newPin;
+        }
       }
 
-      CONFIG.name = newName || CONFIG.name;
-      CONFIG.tagline = newTagline || CONFIG.tagline;
-      CONFIG.phone = newPhone || CONFIG.phone;
-      CONFIG.whatsappNumber = newWa || CONFIG.whatsappNumber;
-      CONFIG.address = newAddress || CONFIG.address;
+      if (newName) CONFIG.name = newName;
+      CONFIG.tagline = newTagline;
+      CONFIG.phone = newPhone;
+      CONFIG.whatsappNumber = newWa;
+      CONFIG.address = newAddress;
       CONFIG.hours.open = openH || CONFIG.hours.open;
       CONFIG.hours.close = closeH || CONFIG.hours.close;
       CONFIG.deliveryFee = Math.round(feeVal * 100);
@@ -1948,9 +1956,10 @@
         $('dish-available').checked = dish.available !== false;
         $('dish-description').value = dish.description || '';
 
-        STATE.currentEditingImage = dish.image || SVG_TACO;
-        $('dish-form-preview-img').src = STATE.currentEditingImage;
-        $('dish-form-url').value = dish.image.startsWith('data:') ? '' : dish.image;
+        const safeImg = dish.image || SVG_TACO;
+        STATE.currentEditingImage = safeImg;
+        $('dish-form-preview-img').src = safeImg;
+        $('dish-form-url').value = safeImg.startsWith('data:') ? '' : safeImg;
 
         const cust = dish.customizer || {};
         $('opt-tortilla').checked = !!cust.tortilla;
@@ -1958,6 +1967,7 @@
         $('opt-toppings').checked = !!cust.toppings;
         $('opt-cheese').checked = !!cust.extraCheese;
         $('opt-flavor').checked = !!cust.flavor;
+        if ($('opt-meat')) $('opt-meat').checked = !!cust.meat;
       } else {
         heading.innerHTML = '<i class="fa-solid fa-circle-plus text-gold mr-1"></i> Agregar Nuevo Platillo';
         $('dish-form-id').value = '';
@@ -1976,15 +1986,18 @@
         $('opt-toppings').checked = true;
         $('opt-cheese').checked = true;
         $('opt-flavor').checked = false;
+        if ($('opt-meat')) $('opt-meat').checked = false;
       }
 
       $('err-dish-name').classList.add('hidden');
       $('err-dish-price').classList.add('hidden');
       modal.classList.remove('hidden');
+      lockScroll(true);
     }
 
     function closeDishModal() {
       $('dish-modal').classList.add('hidden');
+      lockScroll(false);
     }
 
     /* 12. COMANDERA / COCINA EN VIVO (PASO 2) */
@@ -2113,10 +2126,10 @@
           <div class="py-1.5 border-b border-white/5 last:border-0">
             <div class="flex items-center justify-between text-xs">
               <div class="flex items-center gap-1.5 font-bold text-white">
-                <span class="px-1.5 py-0.2 rounded bg-primary/30 text-sky-300 font-mono text-[11px] font-black">${l.quantity}x</span>
+                <span class="px-1.5 py-0.5 rounded bg-primary/30 text-sky-300 font-mono text-[11px] font-black">${l.quantity}x</span>
                 <span>${escapeHtml(it.name)}</span>
               </div>
-              <span class="text-[11px] text-text-muted font-mono">${formatMoney(l.totalPrice || (l.unitPrice * l.quantity))}</span>
+              <span class="text-[11px] text-text-muted font-mono">${formatMoney(typeof l.totalPrice === 'number' ? l.totalPrice : ((l.unitPrice || 0) * (l.quantity || 1)))}</span>
             </div>
             ${optHtml}
             ${notesHtml}
@@ -2126,8 +2139,9 @@
 
       const clientName = order.deliveryInfo?.name ? escapeHtml(order.deliveryInfo.name) : 'Cliente Mostrador';
       const clientPhone = order.deliveryInfo?.phone ? escapeHtml(order.deliveryInfo.phone) : '';
+      const clientWaUrl = buildWhatsappUrl(order.deliveryInfo?.phone || '');
       const gps = order.deliveryInfo?.gps;
-      const gpsUrl = (gps && typeof gps.lat === 'number' && typeof gps.lng === 'number')
+      const gpsUrl = (gps && Number.isFinite(gps.lat) && Number.isFinite(gps.lng))
         ? `https://maps.google.com/?q=${gps.lat},${gps.lng}`
         : '';
       let addressHtml = '';
@@ -2152,14 +2166,15 @@
         ? `<div class="text-[10px] text-orange-300/90 pt-0.5"><i class="fa-solid fa-coins mr-1"></i>Paga con ${formatMoney(order.cashPaid)} • Cambio: <b>${formatMoney(Math.max(0, order.cashPaid - (order.total || 0)))}</b></div>`
         : '';
 
+      const safeOrderId = escapeHtml(order.id);
       let actionsHtml = '';
       if (stage === 1) {
         actionsHtml = `
           <div class="pt-2 flex items-center gap-2">
-            <button type="button" data-action="cancel-order" data-id="${order.id}" class="px-2.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-bold transition-colors" title="Rechazar / Cancelar">
+            <button type="button" data-action="cancel-order" data-id="${safeOrderId}" class="px-2.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-bold transition-colors" title="Rechazar / Cancelar">
               <i class="fa-solid fa-xmark"></i>
             </button>
-            <button type="button" data-action="advance-stage" data-id="${order.id}" data-next="2" class="flex-1 btn-gold py-2 text-xs font-black shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95">
+            <button type="button" data-action="advance-stage" data-id="${safeOrderId}" data-next="2" class="flex-1 btn-gold py-2 text-xs font-black shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95">
               <i class="fa-solid fa-fire"></i> Poner al Comal
             </button>
           </div>
@@ -2168,10 +2183,10 @@
         const btnLabel = (order.deliveryType === 'delivery') ? 'Listo / Despachar' : 'Listo p/ Entrega';
         actionsHtml = `
           <div class="pt-2 flex items-center gap-2">
-            <button type="button" data-action="advance-stage" data-id="${order.id}" data-next="1" class="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-text-muted hover:text-white text-xs" title="Regresar a Nuevos">
+            <button type="button" data-action="advance-stage" data-id="${safeOrderId}" data-next="1" class="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-text-muted hover:text-white text-xs" title="Regresar a Nuevos">
               <i class="fa-solid fa-rotate-left"></i>
             </button>
-            <button type="button" data-action="advance-stage" data-id="${order.id}" data-next="3" class="flex-1 px-3 py-2 rounded-xl btn-p text-white font-black text-xs shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95">
+            <button type="button" data-action="advance-stage" data-id="${safeOrderId}" data-next="3" class="flex-1 px-3 py-2 rounded-xl btn-p text-white font-black text-xs shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95">
               <i class="fa-solid fa-bell-concierge"></i> ${btnLabel}
             </button>
           </div>
@@ -2179,10 +2194,10 @@
       } else if (stage === 3) {
         actionsHtml = `
           <div class="pt-2 flex items-center gap-2">
-            <button type="button" data-action="advance-stage" data-id="${order.id}" data-next="2" class="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-text-muted hover:text-white text-xs" title="Regresar al Comal">
+            <button type="button" data-action="advance-stage" data-id="${safeOrderId}" data-next="2" class="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-text-muted hover:text-white text-xs" title="Regresar al Comal">
               <i class="fa-solid fa-rotate-left"></i>
             </button>
-            <button type="button" data-action="advance-stage" data-id="${order.id}" data-next="4" class="flex-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95">
+            <button type="button" data-action="advance-stage" data-id="${safeOrderId}" data-next="4" class="flex-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95">
               <i class="fa-solid fa-circle-check"></i> Entregado y Cobrado
             </button>
           </div>
@@ -2190,17 +2205,17 @@
       } else {
         actionsHtml = `
           <div class="pt-2 flex items-center justify-between text-xs border-t border-white/5">
-            <button type="button" data-action="view-ticket" data-id="${order.id}" class="text-accent hover:underline text-[11px] font-semibold flex items-center gap-1">
+            <button type="button" data-action="view-ticket" data-id="${safeOrderId}" class="text-accent hover:underline text-[11px] font-semibold flex items-center gap-1">
               <i class="fa-solid fa-receipt"></i> Ver Ticket
             </button>
-            <button type="button" data-action="advance-stage" data-id="${order.id}" data-next="3" class="text-text-muted hover:text-white text-[10px] flex items-center gap-1" title="Reabrir a Listos">
+            <button type="button" data-action="advance-stage" data-id="${safeOrderId}" data-next="3" class="text-text-muted hover:text-white text-[10px] flex items-center gap-1" title="Reabrir a Listos">
               <i class="fa-solid fa-rotate-left"></i> Reabrir
             </button>
           </div>
         `;
       }
 
-      const pulseBorder = (stage === 1) ? 'ring-2 ring-accent/40 animate-pulse' : '';
+      const pulseBorder = (stage === 1) ? 'ring-2 ring-accent/50' : '';
 
       return `
         <div class="kitchen-card ${isFresh ? 'fresh-order ' : ''}p-3.5 rounded-2xl glass shadow-lg space-y-2.5 transition-all hover:border-white/30 ${pulseBorder}">
@@ -2208,17 +2223,17 @@
           <div class="flex items-center justify-between gap-2 border-b border-white/5 pb-2">
             <div>
               <div class="flex items-center gap-1.5 font-black text-white text-sm">
-                <span>#${escapeHtml(order.id)}</span>
+                <span>#${safeOrderId}</span>
                 ${typeBadge}
               </div>
               <p class="text-[10px] text-text-muted flex items-center gap-1 mt-0.5">
                 <i class="fa-regular fa-clock text-[9px]"></i>
-                <span class="font-mono">${timeStr}</span>
+                <span class="font-mono kitchen-time-ago" data-created-at="${Number(order.createdAt) || ''}">${timeStr}</span>
               </p>
             </div>
             <div class="text-right flex flex-col items-end">
               <div class="flex items-center gap-1.5">
-                <button type="button" data-action="view-ticket" data-id="${order.id}" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-accent/20 text-text-muted hover:text-accent flex items-center justify-center transition-colors" title="Ver / Imprimir Comanda">
+                <button type="button" data-action="view-ticket" data-id="${safeOrderId}" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-accent/20 text-text-muted hover:text-accent flex items-center justify-center transition-colors" title="Ver / Imprimir Comanda">
                   <i class="fa-solid fa-receipt text-[10px]"></i>
                 </button>
                 ${payBadge}
@@ -2231,7 +2246,7 @@
           <div class="text-[11px] text-text">
             <div class="flex items-center justify-between">
               <span class="font-semibold text-white truncate">${clientName}</span>
-              ${clientPhone ? `<a href="https://wa.me/52${clientPhone}" target="_blank" class="text-emerald-400 hover:underline text-[10px] flex items-center gap-1 shrink-0"><i class="fa-brands fa-whatsapp"></i> ${clientPhone}</a>` : ''}
+              ${clientWaUrl ? `<a href="${clientWaUrl}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline text-[10px] flex items-center gap-1 shrink-0"><i class="fa-brands fa-whatsapp"></i> ${clientPhone}</a>` : ''}
             </div>
             ${addressHtml}
             ${deliveryNotesHtml}
@@ -2375,9 +2390,11 @@
         }
       ];
 
-      const deliveryExtra = (type === 'delivery') ? (CONFIG.deliveryFee || 2500) : 0;
+      const deliveryExtra = (type === 'delivery') ? (Number.isFinite(CONFIG.deliveryFee) ? CONFIG.deliveryFee : 2500) : 0;
       const total = demoItems.reduce((acc, it) => acc + it.totalPrice, 0) + deliveryExtra;
-      const orderId = 'TBT-' + Math.floor(1000 + Math.random() * 9000);
+      const orderId = (window.TaqueriaCloud && typeof window.TaqueriaCloud.generateOrderId === 'function')
+        ? window.TaqueriaCloud.generateOrderId()
+        : ('TBT-' + Date.now().toString(36).slice(-4).toUpperCase() + Math.floor(1000 + Math.random() * 9000));
 
       const order = {
         id: orderId,
@@ -2386,6 +2403,7 @@
         stage: 1,
         status: 'new',
         deliveryType: type,
+        deliveryFee: deliveryExtra,
         paymentMethod: Math.random() > 0.4 ? 'cash' : 'card',
         total,
         deliveryInfo: {
@@ -2422,7 +2440,7 @@
       let subtotal = 0;
       (ord.items || []).forEach(it => {
         const itemInfo = STATE.menu.find(m => m.id === it.itemId) || { name: 'Platillo' };
-        const lineTotal = it.totalPrice || ((it.unitPrice || 0) * (it.quantity || 1));
+        const lineTotal = typeof it.totalPrice === 'number' ? it.totalPrice : ((it.unitPrice || 0) * (it.quantity || 1));
         subtotal += lineTotal;
         const optTxt = formatOrderOptions(it.options);
         itemsRows += `
@@ -2437,7 +2455,9 @@
         `;
       });
 
-      const deliveryExtra = ord.deliveryType === 'delivery' ? Math.max(0, (ord.total || 0) - subtotal) : 0;
+      const deliveryExtra = ord.deliveryType === 'delivery'
+        ? (typeof ord.deliveryFee === 'number' ? ord.deliveryFee : Math.max(0, (ord.total || 0) - subtotal))
+        : 0;
       const addrFull = ord.deliveryType === 'delivery' && ord.deliveryInfo?.street
         ? `${ord.deliveryInfo.street} ${ord.deliveryInfo.numExt || ''}${ord.deliveryInfo.numInt ? ' Int ' + ord.deliveryInfo.numInt : ''}, ${ord.deliveryInfo.colonia || ''}`
         : '';
@@ -2457,7 +2477,7 @@
           <div class="flex justify-between"><span class="text-text-muted">Cliente:</span><span class="font-bold text-white">${escapeHtml(ord.deliveryInfo?.name || 'Cliente')}</span></div>
           ${ord.deliveryInfo?.phone ? `<div class="flex justify-between"><span class="text-text-muted">Tel:</span><span class="font-bold text-white">${escapeHtml(ord.deliveryInfo.phone)}</span></div>` : ''}
           ${addrFull ? `<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">Dirección:</span><span class="font-bold text-white text-right">${escapeHtml(addrFull)}</span></div>` : ''}
-          ${ord.deliveryInfo?.gps?.lat && ord.deliveryInfo?.gps?.lng ? `<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">GPS:</span><a href="https://maps.google.com/?q=${ord.deliveryInfo.gps.lat},${ord.deliveryInfo.gps.lng}" target="_blank" rel="noopener noreferrer" class="font-mono text-accent underline text-right">${ord.deliveryInfo.gps.lat.toFixed(5)}, ${ord.deliveryInfo.gps.lng.toFixed(5)}</a></div>` : ''}
+          ${Number.isFinite(ord.deliveryInfo?.gps?.lat) && Number.isFinite(ord.deliveryInfo?.gps?.lng) ? `<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">GPS:</span><a href="https://maps.google.com/?q=${ord.deliveryInfo.gps.lat},${ord.deliveryInfo.gps.lng}" target="_blank" rel="noopener noreferrer" class="font-mono text-accent underline text-right">${ord.deliveryInfo.gps.lat.toFixed(5)}, ${ord.deliveryInfo.gps.lng.toFixed(5)}</a></div>` : ''}
           ${ord.deliveryType === 'delivery' && ord.deliveryInfo?.notes ? `<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">Ref:</span><span class="text-text-muted text-right">${escapeHtml(ord.deliveryInfo.notes)}</span></div>` : ''}
           <div class="flex justify-between"><span class="text-text-muted">Pago:</span><span class="font-bold text-white">${ord.paymentMethod === 'card' ? 'Tarjeta (Pagado)' : 'Efectivo'}</span></div>
         </div>
@@ -2493,18 +2513,20 @@
       `;
 
       $('kitchen-ticket-modal').classList.remove('hidden');
+      lockScroll(true);
     }
 
     function closeTicketModal() {
       $('kitchen-ticket-modal').classList.add('hidden');
       STATE.activeTicketOrder = null;
+      lockScroll(false);
     }
 
     /* 12B. RENDERIZAR CLIENTES REGISTRADOS */
     function renderCustomers() {
       const list = STATE.customers || [];
       const total = list.length;
-      const withGps = list.filter(c => c.gps && typeof c.gps.lat === 'number' && typeof c.gps.lng === 'number').length;
+      const withGps = list.filter(c => c.gps && Number.isFinite(c.gps.lat) && Number.isFinite(c.gps.lng)).length;
 
       if ($('kpi-total-customers')) $('kpi-total-customers').textContent = total;
       if ($('kpi-gps-customers')) $('kpi-gps-customers').textContent = withGps;
@@ -2537,8 +2559,9 @@
 
       grid.innerHTML = filtered.map(c => {
         const addrParts = [c.address?.street, c.address?.numExt, c.address?.numInt ? `Int ${c.address.numInt}` : '', c.address?.colonia ? `Col. ${c.address.colonia}` : ''].filter(Boolean).join(' ');
-        const hasGps = c.gps && typeof c.gps.lat === 'number' && typeof c.gps.lng === 'number';
+        const hasGps = c.gps && Number.isFinite(c.gps.lat) && Number.isFinite(c.gps.lng);
         const mapsUrl = hasGps ? `https://maps.google.com/?q=${c.gps.lat},${c.gps.lng}` : '';
+        const waUrl = buildWhatsappUrl(c.phone);
         const dateStr = new Date(c.updatedAt || c.createdAt || Date.now()).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         return `
           <div class="glass p-4 rounded-2xl border border-white/10 space-y-2.5 flex flex-col justify-between">
@@ -2549,7 +2572,7 @@
                   <h3 class="text-xs font-bold text-white truncate">${escapeHtml(c.name || 'Sin nombre')}</h3>
                   <div class="flex items-center gap-2 text-[11px] text-accent font-mono">
                     <span>${escapeHtml(c.phone)}</span>
-                    <a href="https://wa.me/52${escapeHtml(c.phone)}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp"></i></a>
+                    ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
                   </div>
                 </div>
               </div>
@@ -2590,7 +2613,7 @@
           if (input.value.length < 6) {
             input.value += val;
             updatePinDots(input.value);
-            if (input.value.length === 4) {
+            if (input.value.length === getExpectedPinLength()) {
               setTimeout(() => verifyPin(input.value), 150);
             }
           }
@@ -2610,9 +2633,18 @@
       });
 
       $('pin-input-field').addEventListener('input', e => {
-        updatePinDots(e.target.value);
-        if (e.target.value.length >= 4) {
-          setTimeout(() => verifyPin(e.target.value), 200);
+        const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
+        if (clean !== e.target.value) e.target.value = clean;
+        updatePinDots(clean);
+        if (clean.length === getExpectedPinLength()) {
+          setTimeout(() => verifyPin(clean), 200);
+        }
+      });
+
+      $('pin-input-field').addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          verifyPin($('pin-input-field').value);
         }
       });
 
@@ -2724,32 +2756,42 @@
         const desc = $('dish-description').value.trim();
         const available = $('dish-available').checked;
 
+        $('err-dish-name').classList.add('hidden');
+        $('err-dish-price').classList.add('hidden');
         if (!name) { $('err-dish-name').classList.remove('hidden'); return; }
         if (isNaN(priceVal) || priceVal < 0) { $('err-dish-price').classList.remove('hidden'); return; }
 
+        const existingItem = id ? STATE.menu.find(m => m.id === id) : null;
+        const prevCust = existingItem?.customizer || {};
         const customizer = {};
         if ($('opt-tortilla').checked) customizer.tortilla = true;
+        else if (prevCust.tortillaFixed) customizer.tortillaFixed = prevCust.tortillaFixed;
         if ($('opt-salsas').checked) customizer.salsas = true;
         if ($('opt-toppings').checked) customizer.toppings = true;
         if ($('opt-cheese').checked) customizer.extraCheese = true;
         if ($('opt-flavor').checked) customizer.flavor = true;
+        if ($('opt-meat') ? $('opt-meat').checked : !!prevCust.meat) customizer.meat = true;
 
         let finalImage = STATE.currentEditingImage || SVG_TACO;
         const urlTyped = $('dish-form-url').value.trim();
-        if (urlTyped) finalImage = await verifyUrl(urlTyped);
-
-        if (id) {
-          const it = STATE.menu.find(m => m.id === id);
-          if (it) {
-            it.name = name;
-            it.category = category;
-            it.price = Math.round(priceVal * 100);
-            it.description = desc;
-            it.available = available;
-            it.image = finalImage;
-            it.customizer = customizer;
-            showToast(`Platillo "${it.name}" actualizado`, 'success');
+        if (urlTyped) {
+          try {
+            finalImage = await verifyUrl(urlTyped);
+          } catch (err) {
+            showToast(err.message, 'error');
+            return;
           }
+        }
+
+        if (id && existingItem) {
+          existingItem.name = name;
+          existingItem.category = category;
+          existingItem.price = Math.round(priceVal * 100);
+          existingItem.description = desc;
+          existingItem.available = available;
+          existingItem.image = finalImage;
+          existingItem.customizer = customizer;
+          showToast(`Platillo "${existingItem.name}" actualizado`, 'success');
         } else {
           const newId = 'dish-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 6);
           STATE.menu.push({
@@ -2765,7 +2807,7 @@
           showToast(`¡Platillo "${name}" creado exitosamente!`, 'success');
         }
 
-        saveMenu();
+        if (!saveMenu()) showToast('Guardado en pantalla, pero falló guardar en memoria local.', 'error');
         renderDishes();
         closeDishModal();
       });
@@ -2793,10 +2835,15 @@
           const id = e.target.getAttribute('data-id');
           const val = parseFloat(e.target.value);
           const it = STATE.menu.find(m => m.id === id);
-          if (it && !isNaN(val) && val >= 0) {
+          if (!it) return;
+          if (!isNaN(val) && val >= 0) {
             it.price = Math.round(val * 100);
+            e.target.value = (it.price / 100).toFixed(2);
             saveMenu();
             showToast(`Precio de "${it.name}" actualizado a ${formatMoney(it.price)}`, 'success');
+          } else {
+            e.target.value = (it.price / 100).toFixed(2);
+            showToast('Ingresa un precio válido mayor o igual a 0', 'error');
           }
         }
       });
@@ -2862,7 +2909,7 @@
           confirmText: 'Sí, restaurar',
           isDanger: true,
           onConfirm: () => {
-            STATE.menu = DEFAULT_CATALOG.map(d => ({ ...d }));
+            STATE.menu = cloneCatalog(DEFAULT_CATALOG);
             Storage.remove(STORAGE_KEYS.MENU);
             Storage.remove(STORAGE_KEYS.PHOTOS);
             saveMenu();
@@ -2985,8 +3032,12 @@
       // Generador de enlaces QR por Mesa
       const updateQrTableUrl = () => {
         const num = Math.max(1, parseInt($('qr-table-number')?.value || '1', 10) || 1);
-        const base = window.location.href.replace(/admin\.html.*$/i, 'index.html');
-        const url = `${base}?mesa=${num}`;
+        let url = `index.html?mesa=${num}`;
+        try {
+          const u = new URL('index.html', window.location.href);
+          u.searchParams.set('mesa', String(num));
+          url = u.href;
+        } catch (e) {}
         if ($('qr-table-url')) $('qr-table-url').value = url;
         if ($('btn-open-table-url')) $('btn-open-table-url').href = `index.html?mesa=${num}`;
       };
@@ -3047,7 +3098,12 @@
       // Modal de Ticket / Comanda
       $('btn-close-ticket-modal')?.addEventListener('click', closeTicketModal);
       $('btn-close-ticket-modal-2')?.addEventListener('click', closeTicketModal);
-      $('btn-print-ticket')?.addEventListener('click', () => window.print());
+      $('btn-print-ticket')?.addEventListener('click', () => {
+        document.body.classList.add('printing-ticket');
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-ticket'), 500);
+      });
+      window.addEventListener('afterprint', () => document.body.classList.remove('printing-ticket'));
       $('kitchen-ticket-modal')?.addEventListener('click', e => {
         if (e.target === $('kitchen-ticket-modal')) closeTicketModal();
       });
@@ -3055,18 +3111,22 @@
       // Desbloquear AudioContext al hacer clic en cualquier parte de la pantalla
       document.addEventListener('click', () => getAudioContext(), { once: true });
 
-      // Refresco periódico de contadores de tiempo de cocina ("Hace Xm")
+      // Refresco periódico de contadores de tiempo sin reconstruir el DOM completo
       setInterval(() => {
         const kitchenView = $('view-kitchen');
         if (kitchenView && !kitchenView.classList.contains('hidden')) {
-          renderKitchen();
+          kitchenView.querySelectorAll('.kitchen-time-ago[data-created-at]').forEach(el => {
+            const ts = parseInt(el.getAttribute('data-created-at'), 10);
+            if (ts) el.textContent = formatTimeAgo(ts);
+          });
         }
       }, 15000);
 
       // Diálogo de Confirmación
       $('dialog-confirm-btn').addEventListener('click', () => {
-        if (STATE.dialogCallback) STATE.dialogCallback();
+        const cb = STATE.dialogCallback;
         closeDialog();
+        if (cb) cb();
       });
       $('dialog-cancel-btn').addEventListener('click', closeDialog);
       $('confirm-dialog').addEventListener('click', e => {
@@ -3078,15 +3138,36 @@
         if (e.target === $('dish-modal')) closeDishModal();
       });
 
+      // Cerrar modales con tecla Escape
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        const modals = [
+          { id: 'confirm-dialog', fn: closeDialog },
+          { id: 'kitchen-ticket-modal', fn: closeTicketModal },
+          { id: 'dish-modal', fn: closeDishModal }
+        ];
+        for (const m of modals) {
+          const el = $(m.id);
+          if (el && !el.classList.contains('hidden')) { m.fn(); break; }
+        }
+      });
+
       // Sincronización en tiempo real entre pestañas (Storage Listener)
       window.addEventListener('storage', e => {
+        if (!isAdminUnlocked()) return;
         if (e.key === STORAGE_KEYS.MENU || e.key === STORAGE_KEYS.PHOTOS || e.key === STORAGE_KEYS.CONFIG) {
           loadData();
           renderAllViews();
         }
         if (e.key === STORAGE_KEYS.ORDERS || e.key === STORAGE_KEYS.ORDER) {
+          const prevIds = new Set(STATE.orders.map(o => o.id));
           loadData();
           renderKitchen();
+          const newLocal = STATE.orders.filter(o => !prevIds.has(o.id) && (!o.stage || o.stage === 1));
+          if (newLocal.length > 0) {
+            playKitchenBell(true);
+            newLocal.forEach(o => showToast(`🔔 ¡Nuevo Pedido #${o.id} recibido en Cocina!`, 'success'));
+          }
         }
         if (e.key === STORAGE_KEYS.CUSTOMERS) {
           loadData();
@@ -3100,6 +3181,7 @@
     try {
       ordersChannel = new BroadcastChannel('taqueria_orders_sync');
       ordersChannel.onmessage = (e) => {
+        if (!isAdminUnlocked()) return;
         const msg = e.data;
         if (msg) {
           if (msg.type === 'NEW_ORDER') {
@@ -3120,10 +3202,8 @@
 
     /* 16. ARRANQUE */
     document.addEventListener('DOMContentLoaded', () => {
-      loadData();
       initEvents();
       checkPinScreen();
-      startAdminCloudSync();
     });
   </script>
 </body>
