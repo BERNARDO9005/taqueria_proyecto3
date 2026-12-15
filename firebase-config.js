@@ -51,12 +51,19 @@ window.TAQUERIA_CLOUD = {
   async function request(method, path, body) {
     const url = buildEndpoint(path);
     if (!url) return null;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
     const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (ctrl) opts.signal = ctrl.signal;
     if (body !== undefined) opts.body = JSON.stringify(body);
-    const res = await fetch(url, opts);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    if (method === 'DELETE') return true;
-    return res.json();
+    try {
+      const res = await fetch(url, opts);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (method === 'DELETE') return true;
+      return await res.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   function applyRtdbPatch(root, path, data, isPatch) {
@@ -147,7 +154,44 @@ window.TAQUERIA_CLOUD = {
     if (!cfg || typeof cfg !== 'object') return {};
     const copy = { ...cfg };
     delete copy.adminPin;
+    delete copy.adminPinHash;
     return copy;
+  }
+
+  /**
+   * Hash ligero determinístico para PINs en cliente (evita texto plano en Storage/RTDB).
+   * Nota: sin backend propio solo aporta ofuscación frente a lectura casual; no sustituye Auth real.
+   */
+  function hashPin(pin, salt = 'taqueria-v1') {
+    const clean = String(pin || '').trim();
+    if (!clean) return '';
+    const input = `${salt}:${clean}`;
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    for (let i = 0; i < input.length; i++) {
+      const c = input.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193);
+      h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
+      h2 ^= h2 >>> 13;
+    }
+    const hex1 = (h1 >>> 0).toString(16).padStart(8, '0');
+    const hex2 = (h2 >>> 0).toString(16).padStart(8, '0');
+    return `h1:${hex1}${hex2}`;
+  }
+
+  function verifyPinHash(entered, storedValue, salt = 'taqueria-v1') {
+    const clean = String(entered || '').trim();
+    const stored = String(storedValue || '').trim();
+    if (!stored) return false;
+    if (stored.startsWith('h1:')) return hashPin(clean, salt) === stored;
+    return clean === stored;
+  }
+
+  function generateOrderId() {
+    const ts = Date.now().toString(36).slice(-4).toUpperCase();
+    const rnd = Math.floor(1000 + Math.random() * 9000);
+    return `TBT-${ts}${rnd}`;
   }
 
   window.TaqueriaCloud = {
@@ -159,6 +203,9 @@ window.TAQUERIA_CLOUD = {
     patch: (path, data) => request('PATCH', path, data),
     del: (path) => request('DELETE', path),
     subscribe,
-    sanitizeConfigForCloud
+    sanitizeConfigForCloud,
+    hashPin,
+    verifyPinHash,
+    generateOrderId
   };
 })();
