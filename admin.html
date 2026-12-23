@@ -1122,7 +1122,6 @@
       hours: { open: '13:00', close: '23:00', days: [0, 1, 2, 3, 4, 5, 6] },
       deliveryFee: 2500, // En centavos ($25.00)
       maxQtyPerLine: 20,
-      adminPin: '1234',
       whatsappNumber: '5215512345678',
       trackerStageSeconds: [0, 10, 20, 30]
     };
@@ -1399,6 +1398,7 @@
       } else {
         CONFIG = { ...DEFAULT_CONFIG };
       }
+      if (CONFIG.adminPinHash) delete CONFIG.adminPin;
 
       // Órdenes de Cocina
       const savedOrders = Storage.get(STORAGE_KEYS.ORDERS);
@@ -1511,8 +1511,14 @@
 
     async function syncOrderToCloud(order) {
       if (!order || !order.id || !window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) return;
+      const payload = { ...order };
+      delete payload._pendingCloudSync;
       try {
-        await window.TaqueriaCloud.put(`orders/${order.id}`, order);
+        await window.TaqueriaCloud.put(`orders/${order.id}`, payload);
+        if (order._pendingCloudSync) {
+          delete order._pendingCloudSync;
+          saveOrders(false);
+        }
       } catch (e) {
         updateCloudStatusUI('error');
       }
@@ -1554,12 +1560,16 @@
           );
           const mergedMap = new Map();
           remoteArr.forEach(o => mergedMap.set(o.id, o));
-          // Conservar pedidos locales recientes que aún no están en la nube (modo offline)
+          // Conservar solo pedidos locales pendientes de subir o recién creados (no resucitar borrados en la nube)
+          const nowTs = Date.now();
           STATE.orders.forEach(localOrd => {
             if (!localOrd || !localOrd.id || cancelledIds.has(localOrd.id)) return;
             const remoteOrd = mergedMap.get(localOrd.id);
             if (!remoteOrd) {
-              mergedMap.set(localOrd.id, localOrd);
+              const isRecentInFlight = localOrd.stage !== 4 && (nowTs - (localOrd.createdAt || 0)) < 30 * 1000;
+              if (localOrd._pendingCloudSync || isRecentInFlight) {
+                mergedMap.set(localOrd.id, localOrd);
+              }
             } else if ((localOrd.updatedAt || 0) > (remoteOrd.updatedAt || 0)) {
               mergedMap.set(localOrd.id, localOrd);
             }
@@ -1614,7 +1624,14 @@
             }
           }
           if (storeData.config && typeof storeData.config === 'object') {
-            CONFIG = { ...CONFIG, ...storeData.config, hours: { ...CONFIG.hours, ...(storeData.config.hours || {}) } };
+            const safeRemoteCfg = (window.TaqueriaCloud && typeof window.TaqueriaCloud.sanitizeConfigForCloud === 'function')
+              ? window.TaqueriaCloud.sanitizeConfigForCloud(storeData.config)
+              : { ...storeData.config };
+            delete safeRemoteCfg.adminPin;
+            delete safeRemoteCfg.adminPinHash;
+            delete safeRemoteCfg.adminPinLength;
+            CONFIG = { ...CONFIG, ...safeRemoteCfg, hours: { ...CONFIG.hours, ...(safeRemoteCfg.hours || {}) } };
+            if (CONFIG.adminPinHash) delete CONFIG.adminPin;
             Storage.set(STORAGE_KEYS.CONFIG, CONFIG);
           }
           renderDishes();
@@ -1642,7 +1659,9 @@
         CONFIG = { ...DEFAULT_CONFIG };
       }
       // Migrar PIN en texto plano a hash si existe
-      if (CONFIG.adminPin && !CONFIG.adminPinHash && window.TaqueriaCloud?.hashPin) {
+      if (CONFIG.adminPinHash) {
+        delete CONFIG.adminPin;
+      } else if (CONFIG.adminPin && window.TaqueriaCloud?.hashPin) {
         CONFIG.adminPinLength = String(CONFIG.adminPin).length;
         CONFIG.adminPinHash = window.TaqueriaCloud.hashPin(CONFIG.adminPin, 'taqueria-admin-v1');
         delete CONFIG.adminPin;
@@ -1788,7 +1807,7 @@
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <!-- Foto con disparador para cambiar foto rápida -->
               <div class="relative group shrink-0">
-                <img src="${escapeHtml(it.image)}" alt="" onerror="this.onerror=null;this.src='${SVG_TACO}'" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-slate-900 border border-white/10" id="dish-img-${escapeHtml(it.id)}">
+                <img src="${escapeHtml(it.image)}" alt="" onerror="this.onerror=null;this.src=SVG_TACO" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-slate-900 border border-white/10" id="dish-img-${escapeHtml(it.id)}">
                 <label class="absolute inset-0 bg-slate-950/80 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center rounded-xl cursor-pointer transition-opacity text-white text-[9px] font-bold" title="Cambiar foto de este platillo">
                   <i class="fa-solid fa-camera text-xs mb-0.5 text-gold"></i>
                   <span>Cambiar</span>
@@ -1846,7 +1865,7 @@
       container.innerHTML = STATE.slides.map((s, idx) => `
         <div class="glass rounded-2xl overflow-hidden border border-white/10 group flex flex-col justify-between">
           <div class="relative aspect-video bg-slate-900">
-            <img src="${escapeHtml(s.image)}" alt="" onerror="this.onerror=null;this.src='${SVG_TACO}'" class="w-full h-full object-cover">
+            <img src="${escapeHtml(s.image)}" alt="" onerror="this.onerror=null;this.src=SVG_TACO" class="w-full h-full object-cover">
             <span class="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-slate-950/70 text-white font-mono text-[10px]">#${idx + 1}</span>
             <button type="button" class="btn-delete-slide absolute top-2 right-2 w-7 h-7 rounded-lg bg-red-600/80 hover:bg-red-600 text-white flex items-center justify-center text-xs shadow transition-all" data-index="${idx}" title="Eliminar este banner">
               <i class="fa-solid fa-trash-can"></i>
@@ -2126,7 +2145,7 @@
           <div class="py-1.5 border-b border-white/5 last:border-0">
             <div class="flex items-center justify-between text-xs">
               <div class="flex items-center gap-1.5 font-bold text-white">
-                <span class="px-1.5 py-0.5 rounded bg-primary/30 text-sky-300 font-mono text-[11px] font-black">${l.quantity}x</span>
+                <span class="px-1.5 py-0.5 rounded bg-primary/30 text-sky-300 font-mono text-[11px] font-black">${escapeHtml(l.quantity)}x</span>
                 <span>${escapeHtml(it.name)}</span>
               </div>
               <span class="text-[11px] text-text-muted font-mono">${formatMoney(typeof l.totalPrice === 'number' ? l.totalPrice : ((l.unitPrice || 0) * (l.quantity || 1)))}</span>
@@ -2273,6 +2292,7 @@
       const statusMap = { 1: 'new', 2: 'preparing', 3: 'ready', 4: 'delivered' };
       ord.status = statusMap[ord.stage] || 'new';
 
+      if (window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) ord._pendingCloudSync = true;
       saveOrders(true);
       syncOrderToCloud(ord);
 
@@ -2418,6 +2438,7 @@
         items: demoItems
       };
 
+      if (window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) order._pendingCloudSync = true;
       STATE.orders.unshift(order);
       knownCloudOrderIds.add(order.id);
       saveOrders(true);
@@ -2446,7 +2467,7 @@
         itemsRows += `
           <div class="flex justify-between py-1 border-b border-dashed border-white/10">
             <div>
-              <span class="font-bold text-white">${it.quantity}x ${escapeHtml(itemInfo.name)}</span>
+              <span class="font-bold text-white">${escapeHtml(it.quantity)}x ${escapeHtml(itemInfo.name)}</span>
               ${optTxt.length ? `<p class="text-[10px] text-text-muted">${escapeHtml(optTxt.join(' • '))}</p>` : ''}
               ${it.notes ? `<p class="text-[10px] text-gold italic">Obs: ${escapeHtml(it.notes)}</p>` : ''}
             </div>
@@ -3163,11 +3184,13 @@
           const prevIds = new Set(STATE.orders.map(o => o.id));
           loadData();
           renderKitchen();
-          const newLocal = STATE.orders.filter(o => !prevIds.has(o.id) && (!o.stage || o.stage === 1));
+          const newLocal = STATE.orders.filter(o => !prevIds.has(o.id) && !knownCloudOrderIds.has(o.id) && (!o.stage || o.stage === 1));
           if (newLocal.length > 0) {
+            newLocal.forEach(o => knownCloudOrderIds.add(o.id));
             playKitchenBell(true);
             newLocal.forEach(o => showToast(`🔔 ¡Nuevo Pedido #${o.id} recibido en Cocina!`, 'success'));
           }
+          STATE.orders.forEach(o => knownCloudOrderIds.add(o.id));
         }
         if (e.key === STORAGE_KEYS.CUSTOMERS) {
           loadData();
@@ -3185,10 +3208,18 @@
         const msg = e.data;
         if (msg) {
           if (msg.type === 'NEW_ORDER') {
+            const prevIds = new Set(STATE.orders.map(o => o.id));
             loadData();
             renderKitchen();
-            playKitchenBell(true);
-            showToast(`🔔 ¡Nuevo Pedido #${msg.order?.id || ''} recibido en Cocina!`, 'success');
+            const oid = msg.order?.id;
+            if (oid && !prevIds.has(oid) && !knownCloudOrderIds.has(oid)) {
+              knownCloudOrderIds.add(oid);
+              playKitchenBell(true);
+              showToast(`🔔 ¡Nuevo Pedido #${oid} recibido en Cocina!`, 'success');
+            } else if (!oid) {
+              playKitchenBell(true);
+            }
+            STATE.orders.forEach(o => knownCloudOrderIds.add(o.id));
           } else if (msg.type === 'ORDER_UPDATED' || msg.type === 'ORDERS_CHANGED' || msg.type === 'ORDER_CANCELLED') {
             loadData();
             renderKitchen();

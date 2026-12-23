@@ -761,10 +761,10 @@
   </footer>
 
   <!-- Overlays -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-1.5 pointer-events-none" aria-live="polite"></div>
+  <div id="toast-container" class="fixed top-4 right-4 z-[80] flex flex-col gap-1.5 pointer-events-none" aria-live="polite"></div>
 
   <!-- Custom Dialog -->
-  <div id="custom-dialog" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+  <div id="custom-dialog" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4 bg-blue-950/60 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
     <div class="liquid-modal rounded-3xl p-5 max-w-xs w-full text-center space-y-3 shadow-2xl">
       <div class="w-10 h-10 mx-auto rounded-full bg-gold/20 border border-gold/40 text-gold flex items-center justify-center text-lg"><i class="fa-solid fa-triangle-exclamation"></i></div>
       <h3 id="dialog-title" class="text-sm font-bold text-white">¿Estás seguro?</h3>
@@ -1243,10 +1243,12 @@
           }
         } catch (e) {}
         if (show) {
+          if (w) { w.classList.remove('hidden'); w.removeAttribute('hidden'); }
           document.body.classList.add('modal-open');
-          var h = document.querySelector('header'), m = document.querySelector('main');
+          var h = document.querySelector('header'), m = document.querySelector('main'), f = document.querySelector('footer');
           if (h) h.setAttribute('inert', '');
           if (m) m.setAttribute('inert', '');
+          if (f) f.setAttribute('inert', '');
         } else if (w) {
           w.classList.add('hidden');
           try { w.setAttribute('hidden', ''); } catch (e) {}
@@ -1330,6 +1332,7 @@
     const mxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
     const formatMoney = (c) => mxn.format((c || 0) / 100);
     const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+    const catSlug = (c) => String(c || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'otros';
     const SVG_TACO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect width='200' height='200' fill='%230a1a3a'/><circle cx='100' cy='100' r='55' fill='%232563eb' opacity='0.28'/><circle cx='115' cy='90' r='35' fill='%23f97316' opacity='0.25'/><path d='M60 120 C60 80, 140 80, 140 120 Z' fill='%23f97316'/><circle cx='85' cy='105' r='5' fill='%2338bdf8'/><circle cx='115' cy='105' r='5' fill='%23fb923c'/><text x='100' y='155' font-family='sans-serif' font-size='12' fill='%23cbd5e1' text-anchor='middle'>El Buen Taquito</text></svg>";
 
     function validateLuhn(s) {
@@ -1430,7 +1433,7 @@
       if (!slides.length) return;
       track.innerHTML = slides.map((s, i) => `
         <div class="absolute inset-0 transition-opacity duration-500 ${i === STATE.slideIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}">
-          <img src="${escapeHtml(s.image)}" alt="${escapeHtml(s.title)}" loading="lazy" onerror="this.onerror=null;this.src='${SVG_TACO}'" class="w-full h-full object-cover">
+          <img src="${escapeHtml(s.image)}" alt="${escapeHtml(s.title)}" loading="lazy" onerror="this.onerror=null;this.src=SVG_TACO" class="w-full h-full object-cover">
           <div class="absolute inset-0 bg-gradient-to-t from-bg-page via-bg-page/40 to-transparent flex flex-col justify-end p-4 sm:p-6">
             <span class="text-[9px] uppercase font-bold text-gold tracking-wider">Especial</span>
             <h2 class="text-sm sm:text-xl font-extrabold text-white leading-tight">${escapeHtml(s.title)}</h2>
@@ -1466,7 +1469,7 @@
         const items = filtered.filter(it => it.category === cat);
         if (!items.length) return '';
         return `
-          <section id="sec-${cat.replace(/\s+/g, '-').toLowerCase()}" class="menu-sec scroll-mt-36 sm:scroll-mt-28" data-category="${escapeHtml(cat)}">
+          <section id="sec-${catSlug(cat)}" class="menu-sec scroll-mt-36 sm:scroll-mt-28" data-category="${escapeHtml(cat)}">
             <div class="flex items-center gap-2 mb-2.5">
               <h3 class="text-base font-bold text-white">${escapeHtml(cat)}</h3>
               <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-text-muted font-semibold">${items.length}</span>
@@ -1478,7 +1481,7 @@
                 <div class="card-item group liquid-card ${isAvail ? 'liquid-card-active cursor-pointer active:scale-[0.99]' : 'border-red-500/30 opacity-75 cursor-not-allowed'} rounded-2xl p-3 flex flex-row sm:flex-col justify-between gap-3 sm:gap-2 transition-all relative overflow-hidden" data-id="${escapeHtml(it.id)}" data-available="${isAvail}" ${isAvail ? `role="button" tabindex="0" aria-label="Personalizar ${escapeHtml(it.name)}"` : ''}>
                   ${!isAvail ? `<span class="absolute top-2 right-2 sm:right-auto sm:left-2 z-10 bg-error/90 text-white font-bold text-[9px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow">Agotado</span>` : ''}
                   <div class="order-2 sm:order-1 relative w-24 h-24 sm:w-full sm:h-36 rounded-xl overflow-hidden bg-blue-950/60 border border-white/15 shrink-0 self-center sm:self-stretch">
-                    <img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name)}" loading="lazy" onerror="this.onerror=null;this.src='${SVG_TACO}'" class="w-full h-full object-cover ${isAvail ? 'group-hover:scale-105' : 'grayscale'} transition-transform duration-300">
+                    <img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name)}" loading="lazy" onerror="this.onerror=null;this.src=SVG_TACO" class="w-full h-full object-cover ${isAvail ? 'group-hover:scale-105' : 'grayscale'} transition-transform duration-300">
                     <span class="hidden sm:inline-block absolute top-2 right-2 bg-blue-950/65 backdrop-blur-md px-2.5 py-0.5 rounded-full text-xs font-bold text-gold border border-orange-400/40 shadow">${formatMoney(it.price)}</span>
                   </div>
                   <div class="order-1 sm:order-2 flex-1 min-w-0 flex flex-col justify-between">
@@ -1740,7 +1743,9 @@
       const addr = cust.address || {};
       $('del-name').value = saved.name || cust.name || '';
       $('del-phone').value = saved.phone || cust.phone || '';
-      $('del-table-number').value = saved.tableNumber || '1';
+      const initialTable = saved.tableNumber || '1';
+      $('del-table-number').value = initialTable;
+      if ($('home-table-number')) $('home-table-number').value = initialTable;
       $('del-street').value = saved.street || addr.street || '';
       $('del-num-ext').value = saved.numExt || addr.numExt || '';
       $('del-num-int').value = saved.numInt || addr.numInt || '';
@@ -1910,7 +1915,9 @@
       return year > curYear || (year === curYear && month >= curMonth);
     }
 
-    function submitCheckout() {
+    let isSubmittingCheckout = false;
+    async function submitCheckout() {
+      if (isSubmittingCheckout) return;
       const unavailable = STATE.cart.find(line => {
         const it = STATE.menu.find(m => m.id === line.itemId);
         return !it || it.available === false;
@@ -1982,33 +1989,57 @@
         deliveryInfo: del
       };
 
-      STATE.activeOrder = order;
-      Storage.set(STORAGE_KEYS.ORDER, order);
-
-      // Guardar en la cola compartida de órdenes para la cocina (admin.html)
-      const currentOrders = Storage.get(STORAGE_KEYS.ORDERS) || [];
-      currentOrders.unshift(order);
-      Storage.set(STORAGE_KEYS.ORDERS, currentOrders);
-
-      // Notificar por BroadcastChannel en tiempo real
-      if (clientOrdersChannel) {
-        try {
-          clientOrdersChannel.postMessage({ type: 'NEW_ORDER', order });
-        } catch(e) {}
+      const nextBtn = $('btn-checkout-next');
+      const backBtn = $('btn-checkout-back');
+      const prevNextHtml = nextBtn ? nextBtn.innerHTML : '';
+      isSubmittingCheckout = true;
+      if (nextBtn) {
+        nextBtn.disabled = true;
+        nextBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i><span>Enviando pedido...</span>';
       }
+      if (backBtn) backBtn.disabled = true;
 
-      // Enviar a la nube (Firebase Realtime Database) si está configurado
-      if (window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) {
-        window.TaqueriaCloud.put(`orders/${order.id}`, order).catch(() => {});
-        subscribeActiveOrderCloud(order.id);
+      try {
+        // Enviar primero a la nube (Firebase Realtime Database) si está configurado
+        if (window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) {
+          try {
+            await window.TaqueriaCloud.put(`orders/${order.id}`, order);
+          } catch (err) {
+            showToast('No se pudo enviar tu pedido a la cocina. Revisa tu conexión e intenta de nuevo.', 'error');
+            return;
+          }
+          subscribeActiveOrderCloud(order.id);
+        }
+
+        STATE.activeOrder = order;
+        Storage.set(STORAGE_KEYS.ORDER, order);
+
+        // Guardar en la cola compartida de órdenes para la cocina (admin.html)
+        const currentOrders = Storage.get(STORAGE_KEYS.ORDERS) || [];
+        currentOrders.unshift(order);
+        Storage.set(STORAGE_KEYS.ORDERS, currentOrders);
+
+        // Notificar por BroadcastChannel en tiempo real
+        if (clientOrdersChannel) {
+          try {
+            clientOrdersChannel.postMessage({ type: 'NEW_ORDER', order });
+          } catch(e) {}
+        }
+
+        STATE.cart = [];
+        Storage.set(STORAGE_KEYS.CART, []);
+        renderCartDrawer();
+        closeCheckout();
+        showToast('¡Pedido confirmado con éxito!', 'success');
+        startTracker(order);
+      } finally {
+        isSubmittingCheckout = false;
+        if (nextBtn) {
+          nextBtn.disabled = false;
+          nextBtn.innerHTML = prevNextHtml;
+        }
+        if (backBtn) backBtn.disabled = false;
       }
-
-      STATE.cart = [];
-      Storage.set(STORAGE_KEYS.CART, []);
-      renderCartDrawer();
-      closeCheckout();
-      showToast('¡Pedido confirmado con éxito!', 'success');
-      startTracker(order);
     }
 
     /* 8. TRACKER */
@@ -2498,7 +2529,8 @@
       $('acc-name').value = src.name || savedDel.name || '';
       $('acc-phone').value = src.phone || savedDel.phone || '';
       $('acc-email').value = src.email || '';
-      $('acc-pin').value = src.pin || '';
+      $('acc-pin').value = '';
+      $('acc-pin').placeholder = (c && c.pin) ? 'Vacío = mantener PIN actual' : 'Ej. 1234';
       $('acc-street').value = addr.street || savedDel.street || '';
       $('acc-num-ext').value = addr.numExt || savedDel.numExt || '';
       $('acc-num-int').value = addr.numInt || savedDel.numInt || '';
@@ -2528,7 +2560,7 @@
       lockScroll(false);
     }
 
-    function submitAccountRegister(e) {
+    async function submitAccountRegister(e) {
       e.preventDefault();
       const name = $('acc-name').value.trim();
       const phone = $('acc-phone').value.replace(/\D/g, '');
@@ -2544,7 +2576,33 @@
       if (!$('acc-consent').checked) { showToast('Marca la casilla de autorización para guardar tu registro', 'error'); return; }
       if (!ok) return;
 
-      const existing = STATE.customer && STATE.customer.phone === phone ? STATE.customer : getLocalCustomersMap()[phone];
+      const isOwnPhone = !!(STATE.customer && STATE.customer.phone === phone);
+      const localExisting = getLocalCustomersMap()[phone] || null;
+      if (!isOwnPhone) {
+        if (window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) {
+          const submitBtn = $('btn-acc-submit');
+          if (submitBtn) submitBtn.disabled = true;
+          try {
+            const remoteExisting = await window.TaqueriaCloud.get(`customers/${phone}`);
+            if (remoteExisting && remoteExisting.phone) {
+              errP.textContent = 'Este teléfono ya está registrado. Inicia sesión en "Ya tengo cuenta".';
+              errP.classList.remove('hidden');
+              return;
+            }
+          } catch (ex) {
+            showToast('No se pudo verificar el teléfono en la nube. Revisa tu conexión e intenta de nuevo.', 'error');
+            return;
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        } else if (localExisting && localExisting.phone) {
+          errP.textContent = 'Este teléfono ya está registrado. Inicia sesión en "Ya tengo cuenta".';
+          errP.classList.remove('hidden');
+          return;
+        }
+      }
+
+      const existing = isOwnPhone ? STATE.customer : localExisting;
       const hashedPin = pin
         ? ((window.TaqueriaCloud && typeof window.TaqueriaCloud.hashPin === 'function')
             ? window.TaqueriaCloud.hashPin(pin, phone)
@@ -2701,7 +2759,7 @@
           renderMenu();
         }
         updateActiveChipUI();
-        $('sec-' + cat.replace(/\s+/g, '-').toLowerCase())?.scrollIntoView({ behavior: 'smooth' });
+        $('sec-' + catSlug(cat))?.scrollIntoView({ behavior: 'smooth' });
       });
 
       let scrollSpyPending = false;
@@ -3011,8 +3069,16 @@
         const tableNum = String(Math.max(1, parseInt(mesaParam.trim(), 10)));
         STATE.deliveryType = 'table';
         Storage.set(STORAGE_KEYS.DELIVERY, { ...savedDel, type: 'table', tableNumber: tableNum });
-      } else if (savedDel.type === 'table' || savedDel.type === 'pickup' || savedDel.type === 'delivery') {
-        STATE.deliveryType = savedDel.type;
+        if ($('home-table-number')) $('home-table-number').value = tableNum;
+        if ($('del-table-number')) $('del-table-number').value = tableNum;
+      } else {
+        if (savedDel.tableNumber) {
+          if ($('home-table-number')) $('home-table-number').value = savedDel.tableNumber;
+          if ($('del-table-number')) $('del-table-number').value = savedDel.tableNumber;
+        }
+        if (savedDel.type === 'table' || savedDel.type === 'pickup' || savedDel.type === 'delivery') {
+          STATE.deliveryType = savedDel.type;
+        }
       }
 
       applyConfigToDOM();
