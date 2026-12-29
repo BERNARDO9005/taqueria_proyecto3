@@ -631,7 +631,7 @@
               <label for="set-delivery-fee" class="block text-xs font-medium text-text-muted mb-1">Costo de Envío ($ MXN)</label>
               <div class="relative">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gold font-bold text-xs">$</span>
-                <input type="number" step="1" min="0" id="set-delivery-fee" placeholder="25" class="in-fld pl-7 font-bold text-gold">
+                <input type="number" step="0.01" min="0" id="set-delivery-fee" placeholder="25" class="in-fld pl-7 font-bold text-gold">
               </div>
             </div>
           </div>
@@ -1450,13 +1450,17 @@
       return okMenu && okPhotos;
     }
 
-    function savePhotos(pushCloud = true) {
+    function buildPhotosObject() {
       const d = { slides: STATE.slides, overrides: {} };
       STATE.menu.forEach(it => {
         const def = DEFAULT_CATALOG.find(x => x.id === it.id);
         if (def && it.image !== def.image) d.overrides[it.id] = it.image;
       });
-      const ok = Storage.set(STORAGE_KEYS.PHOTOS, d);
+      return d;
+    }
+
+    function savePhotos(pushCloud = true) {
+      const ok = Storage.set(STORAGE_KEYS.PHOTOS, buildPhotosObject());
       if (pushCloud) syncStoreToCloud();
       return ok;
     }
@@ -1474,6 +1478,16 @@
     let knownCloudOrderIds = new Set();
     let cloudOrdersInitialized = false;
     let lastStorePushAt = 0;
+    let settingsDirty = false;
+    let pinAutoVerifyTimer = null;
+    let dishUrlPreviewSeq = 0;
+
+    function clearPinAutoVerifyTimer() {
+      if (pinAutoVerifyTimer) {
+        clearTimeout(pinAutoVerifyTimer);
+        pinAutoVerifyTimer = null;
+      }
+    }
 
     function updateCloudStatusUI(status) {
       const topBadge = $('cloud-status-badge');
@@ -1490,22 +1504,23 @@
     }
 
     function buildStorePayload() {
-      const photos = Storage.get(STORAGE_KEYS.PHOTOS) || { slides: STATE.slides, overrides: {} };
       return {
         menu: STATE.menu,
-        photos,
+        photos: buildPhotosObject(),
         config: window.TaqueriaCloud ? window.TaqueriaCloud.sanitizeConfigForCloud(CONFIG) : CONFIG,
         updatedAt: Date.now()
       };
     }
 
     async function syncStoreToCloud() {
-      if (!window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) return;
+      if (!window.TaqueriaCloud || !window.TaqueriaCloud.isEnabled()) return false;
       try {
         lastStorePushAt = Date.now();
         await window.TaqueriaCloud.put('store', buildStorePayload());
+        return true;
       } catch (e) {
         updateCloudStatusUI('error');
+        return false;
       }
     }
 
@@ -1602,7 +1617,7 @@
           arr.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
           STATE.customers = arr;
           const mapObj = {};
-          arr.forEach(c => { mapObj[c.phone] = c; });
+          arr.forEach(c => { mapObj[String(c.phone)] = c; });
           Storage.set(STORAGE_KEYS.CUSTOMERS, mapObj);
           renderCustomers();
         }
@@ -1636,7 +1651,14 @@
           }
           renderDishes();
           renderSlides();
-          populateSettingsForm();
+          const settingsForm = $('form-admin-settings');
+          const editingSettings = settingsDirty || (settingsForm && settingsForm.contains(document.activeElement));
+          if (!editingSettings) {
+            populateSettingsForm();
+          }
+          if (!editingSettings && $('admin-header-title')) {
+            $('admin-header-title').textContent = CONFIG.name;
+          }
         }
       );
     }
@@ -1709,6 +1731,7 @@
     }
 
     function verifyPin(enteredPin) {
+      clearPinAutoVerifyTimer();
       const cleanPin = (enteredPin || '').trim();
       const storedPin = CONFIG.adminPinHash || CONFIG.adminPin || '1234';
       const ok = (window.TaqueriaCloud && typeof window.TaqueriaCloud.verifyPinHash === 'function')
@@ -1731,10 +1754,15 @@
     }
 
     function lockPanel() {
+      clearPinAutoVerifyTimer();
+      settingsDirty = false;
       sessionStorage.removeItem('taqueria:admin_unlocked');
       stopAdminCloudSync();
       STATE.orders = [];
       STATE.customers = [];
+      if ($('set-pin')) $('set-pin').value = '';
+      if ($('set-pin-confirm')) $('set-pin-confirm').value = '';
+      if ($('firebase-status-msg')) $('firebase-status-msg').textContent = '';
       ['kitchen-list-new', 'kitchen-list-preparing', 'kitchen-list-ready', 'kitchen-list-delivered', 'admin-customers-grid'].forEach(id => {
         if ($(id)) $(id).innerHTML = '';
       });
@@ -1896,6 +1924,7 @@
       if ($('set-firebase-url') && window.TaqueriaCloud) {
         $('set-firebase-url').value = window.TaqueriaCloud.getDatabaseUrl() || '';
       }
+      settingsDirty = false;
     }
 
     function saveSettingsFromForm(e) {
@@ -1942,9 +1971,14 @@
       CONFIG.hours.close = closeH || CONFIG.hours.close;
       CONFIG.deliveryFee = Math.round(feeVal * 100);
 
-      saveConfig();
+      const savedOk = saveConfig();
       $('admin-header-title').textContent = CONFIG.name;
-      showToast('Configuración del local y datos guardados', 'success');
+      if (savedOk) {
+        showToast('Configuración del local y datos guardados', 'success');
+      } else {
+        showToast('Cambios aplicados en pantalla, pero falló al guardar en memoria local.', 'error');
+      }
+      settingsDirty = false;
       $('pin-change-error').classList.add('hidden');
       $('set-pin').value = '';
       $('set-pin-confirm').value = '';
@@ -2336,6 +2370,7 @@
             if (activeSingle && activeSingle.id === orderId) {
               activeSingle.status = 'cancelled';
               activeSingle.stage = 0;
+              activeSingle.updatedAt = ord.updatedAt;
               Storage.set(STORAGE_KEYS.ORDER, activeSingle);
             }
 
@@ -2538,6 +2573,7 @@
     }
 
     function closeTicketModal() {
+      document.body.classList.remove('printing-ticket');
       $('kitchen-ticket-modal').classList.add('hidden');
       STATE.activeTicketOrder = null;
       lockScroll(false);
@@ -2564,7 +2600,7 @@
       const filtered = list.filter(c => {
         if (!q) return true;
         const addr = `${c.address?.street || ''} ${c.address?.colonia || ''}`.toLowerCase();
-        return (c.name || '').toLowerCase().includes(q) || (c.phone || '').includes(q) || addr.includes(q);
+        return String(c.name || '').toLowerCase().includes(q) || String(c.phone || '').toLowerCase().includes(q) || addr.includes(q);
       });
 
       if (!filtered.length) {
@@ -2629,47 +2665,63 @@
       // Teclado Numérico del PIN
       $$('.numpad-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          clearPinAutoVerifyTimer();
           const val = btn.getAttribute('data-val');
           const input = $('pin-input-field');
           if (input.value.length < 6) {
             input.value += val;
             updatePinDots(input.value);
             if (input.value.length === getExpectedPinLength()) {
-              setTimeout(() => verifyPin(input.value), 150);
+              pinAutoVerifyTimer = setTimeout(() => {
+                pinAutoVerifyTimer = null;
+                if (!isAdminUnlocked() && input.value.length === getExpectedPinLength()) {
+                  verifyPin(input.value);
+                }
+              }, 150);
             }
           }
         });
       });
 
       $('numpad-clear').addEventListener('click', () => {
+        clearPinAutoVerifyTimer();
         $('pin-input-field').value = '';
         updatePinDots('');
         $('pin-error-msg').classList.add('hidden');
       });
 
       $('numpad-backspace').addEventListener('click', () => {
+        clearPinAutoVerifyTimer();
         const input = $('pin-input-field');
         input.value = input.value.slice(0, -1);
         updatePinDots(input.value);
       });
 
       $('pin-input-field').addEventListener('input', e => {
+        clearPinAutoVerifyTimer();
         const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
         if (clean !== e.target.value) e.target.value = clean;
         updatePinDots(clean);
         if (clean.length === getExpectedPinLength()) {
-          setTimeout(() => verifyPin(clean), 200);
+          pinAutoVerifyTimer = setTimeout(() => {
+            pinAutoVerifyTimer = null;
+            if (!isAdminUnlocked() && $('pin-input-field').value.length === getExpectedPinLength()) {
+              verifyPin(clean);
+            }
+          }, 200);
         }
       });
 
       $('pin-input-field').addEventListener('keydown', e => {
         if (e.key === 'Enter') {
           e.preventDefault();
+          clearPinAutoVerifyTimer();
           verifyPin($('pin-input-field').value);
         }
       });
 
       $('btn-unlock-panel').addEventListener('click', () => {
+        clearPinAutoVerifyTimer();
         verifyPin($('pin-input-field').value);
       });
 
@@ -2751,10 +2803,15 @@
 
       $('dish-form-url').addEventListener('input', async e => {
         const val = e.target.value.trim();
-        if (val) {
+        const seq = ++dishUrlPreviewSeq;
+        if (!val) return;
+        try {
           const verified = await verifyUrl(val);
+          if (seq !== dishUrlPreviewSeq) return;
           STATE.currentEditingImage = verified;
           $('dish-form-preview-img').src = verified;
+        } catch (err) {
+          // Ignorar mientras el usuario escribe una URL incompleta o inválida
         }
       });
 
@@ -2844,9 +2901,13 @@
         const it = STATE.menu.find(m => m.id === id);
         if (it) {
           it.available = !(it.available !== false);
-          saveMenu();
+          const ok = saveMenu();
           renderDishes();
-          showToast(`${it.name}: ${it.available ? '🟢 Activado' : '🔴 Marcado como Agotado'}`, it.available ? 'success' : 'info');
+          if (ok) {
+            showToast(`${it.name}: ${it.available ? '🟢 Activado' : '🔴 Marcado como Agotado'}`, it.available ? 'success' : 'info');
+          } else {
+            showToast(`${it.name} actualizado en pantalla, pero falló guardar en memoria local.`, 'error');
+          }
         }
       });
 
@@ -2860,8 +2921,11 @@
           if (!isNaN(val) && val >= 0) {
             it.price = Math.round(val * 100);
             e.target.value = (it.price / 100).toFixed(2);
-            saveMenu();
-            showToast(`Precio de "${it.name}" actualizado a ${formatMoney(it.price)}`, 'success');
+            if (saveMenu()) {
+              showToast(`Precio de "${it.name}" actualizado a ${formatMoney(it.price)}`, 'success');
+            } else {
+              showToast(`Precio de "${it.name}" cambiado en pantalla, pero falló guardar en memoria local.`, 'error');
+            }
           } else {
             e.target.value = (it.price / 100).toFixed(2);
             showToast('Ingresa un precio válido mayor o igual a 0', 'error');
@@ -2884,9 +2948,14 @@
             const it = STATE.menu.find(m => m.id === id);
             if (it) {
               it.image = dataUrl;
-              saveMenu();
-              $(`dish-img-${id}`).src = dataUrl;
-              showToast(`Foto actualizada para: ${it.name}`, 'success');
+              const savedOk = saveMenu();
+              const imgEl = $(`dish-img-${id}`);
+              if (imgEl) imgEl.src = dataUrl;
+              if (savedOk) {
+                showToast(`Foto actualizada para: ${it.name}`, 'success');
+              } else {
+                showToast(`Foto visible para "${it.name}", pero falló guardar en memoria local.`, 'error');
+              }
             }
           } catch(err) {
             showToast(err.message, 'error');
@@ -2972,13 +3041,17 @@
             image: img
           });
 
-          savePhotos();
+          const savedOk = savePhotos();
           renderSlides();
           $('slide-new-title').value = '';
           $('slide-new-subtitle').value = '';
           $('slide-new-url').value = '';
           $('slide-new-file').value = '';
-          showToast('¡Banner promocional publicado!', 'success');
+          if (savedOk) {
+            showToast('¡Banner promocional publicado!', 'success');
+          } else {
+            showToast('Banner visible en pantalla, pero falló guardar en memoria local.', 'error');
+          }
         } catch(e) {
           err.textContent = e.message;
           err.classList.remove('hidden');
@@ -3009,6 +3082,8 @@
       });
 
       // Guardar Configuración del Local
+      $('form-admin-settings').addEventListener('input', () => { settingsDirty = true; });
+      $('form-admin-settings').addEventListener('change', () => { settingsDirty = true; });
       $('form-admin-settings').addEventListener('submit', saveSettingsFromForm);
 
       // Conexión Firebase Realtime Database (Paso 4)
@@ -3016,24 +3091,38 @@
         const input = $('set-firebase-url');
         const msg = $('firebase-status-msg');
         if (!window.TaqueriaCloud || !input) return;
-        const clean = window.TaqueriaCloud.setLocalDatabaseUrl(input.value);
-        if (!clean) {
+        const raw = input.value.trim();
+        if (!raw) {
+          window.TaqueriaCloud.setLocalDatabaseUrl('');
           if (msg) { msg.textContent = 'Conexión desactivada (Modo Local). Ingresa una URL válida https://... para conectar.'; msg.className = 'text-xs text-amber-300'; }
           startAdminCloudSync();
           return;
         }
+        const candidate = window.TaqueriaCloud.normalizeUrl
+          ? window.TaqueriaCloud.normalizeUrl(raw)
+          : '';
+        if (!candidate) {
+          if (msg) { msg.textContent = '❌ URL inválida. Debe iniciar con https:// y se conservó la URL anterior.'; msg.className = 'text-xs text-error font-semibold'; }
+          return;
+        }
         if (msg) { msg.textContent = 'Probando conexión con Firebase...'; msg.className = 'text-xs text-sky-300'; }
         try {
-          const existingStore = await window.TaqueriaCloud.get('store');
+          const { url: verifiedUrl, data: existingStore } = await window.TaqueriaCloud.testDatabaseUrl(candidate, 'store');
+          window.TaqueriaCloud.setLocalDatabaseUrl(verifiedUrl);
+          input.value = verifiedUrl;
           if (!existingStore) {
-            await syncStoreToCloud();
+            const pushed = await syncStoreToCloud();
+            if (!pushed) {
+              throw new Error('No se pudo inicializar el catálogo en Firebase');
+            }
           }
           startAdminCloudSync();
+          settingsDirty = false;
           if (msg) { msg.textContent = '✅ ¡Conectado correctamente! Cocina y menú listos para sincronizar en la nube.'; msg.className = 'text-xs text-success font-semibold'; }
           showToast('Firebase conectado en tiempo real', 'success');
         } catch (err) {
-          updateCloudStatusUI('error');
-          if (msg) { msg.textContent = `❌ No se pudo conectar (${err.message}). Revisa que la URL sea correcta y las reglas de Firebase permitan lectura/escritura.`; msg.className = 'text-xs text-error font-semibold'; }
+          if (!window.TaqueriaCloud.isEnabled()) updateCloudStatusUI('offline');
+          if (msg) { msg.textContent = `❌ No se pudo conectar (${err.message}). Se conservó la configuración previa.`; msg.className = 'text-xs text-error font-semibold'; }
         }
       });
 
@@ -3042,10 +3131,10 @@
           showToast('Primero ingresa y conecta tu URL de Firebase', 'error');
           return;
         }
-        try {
-          await syncStoreToCloud();
+        const ok = await syncStoreToCloud();
+        if (ok) {
           showToast('Menú, banners y datos subidos a Firebase', 'success');
-        } catch (err) {
+        } else {
           showToast('Error al subir menú a Firebase', 'error');
         }
       });
@@ -3122,7 +3211,6 @@
       $('btn-print-ticket')?.addEventListener('click', () => {
         document.body.classList.add('printing-ticket');
         window.print();
-        setTimeout(() => document.body.classList.remove('printing-ticket'), 500);
       });
       window.addEventListener('afterprint', () => document.body.classList.remove('printing-ticket'));
       $('kitchen-ticket-modal')?.addEventListener('click', e => {

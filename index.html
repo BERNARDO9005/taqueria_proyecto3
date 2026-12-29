@@ -930,7 +930,7 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label for="card-expiry" class="block font-medium text-text-muted mb-0.5 text-[11px]">Vencimiento (MM/AA) *</label>
-                <input type="text" id="card-expiry" maxlength="5" placeholder="12/28" class="in-fld font-mono">
+                <input type="text" id="card-expiry" maxlength="5" inputmode="numeric" autocomplete="cc-exp" placeholder="12/28" class="in-fld font-mono">
                 <p id="err-card-expiry" class="text-error text-[10px] hidden"></p>
               </div>
               <div>
@@ -1544,7 +1544,9 @@
           const tableNum = $('home-table-number')?.value || (Storage.get(STORAGE_KEYS.DELIVERY)?.tableNumber) || '1';
           $('floating-cart-mode').textContent = STATE.deliveryType === 'table'
             ? `En local • Mesa ${tableNum} (Sin envío)`
-            : (STATE.deliveryType === 'pickup' ? 'Para llevar (Sin envío)' : `A domicilio (+${formatMoney(deliveryFee)})`);
+            : (STATE.deliveryType === 'pickup'
+                ? 'Para llevar (Sin envío)'
+                : (deliveryFee === 0 ? 'A domicilio (Envío gratis)' : `A domicilio (+${formatMoney(deliveryFee)})`));
         } else {
           floatBar.classList.add('hidden');
         }
@@ -1561,13 +1563,14 @@
       clearBtn.classList.remove('hidden'); chkBtn.disabled = false;
       container.innerHTML = STATE.cart.map((line, idx) => {
         const item = STATE.menu.find(m => m.id === line.itemId), name = item ? item.name : 'Platillo';
+        const opts = (line.options && typeof line.options === 'object') ? line.options : {};
         const mods = [];
-        if (line.options.tortilla) mods.push(`Tortilla: ${line.options.tortilla}`);
-        if (line.options.meat) mods.push(`Carne: ${line.options.meat}`);
-        if (line.options.flavor) mods.push(`Sabor: ${line.options.flavor}`);
-        if (line.options.toppings) mods.push(line.options.toppings);
-        if (line.options.salsas?.length) mods.push(`Salsas: ${line.options.salsas.join(', ')}`);
-        if (line.options.extraCheese) mods.push('Extra queso (+$15)');
+        if (opts.tortilla) mods.push(`Tortilla: ${opts.tortilla}`);
+        if (opts.meat) mods.push(`Carne: ${opts.meat}`);
+        if (opts.flavor) mods.push(`Sabor: ${opts.flavor}`);
+        if (opts.toppings) mods.push(opts.toppings);
+        if (Array.isArray(opts.salsas) && opts.salsas.length) mods.push(`Salsas: ${opts.salsas.join(', ')}`);
+        if (opts.extraCheese) mods.push('Extra queso (+$15)');
 
         return `
           <div class="p-2.5 bg-white/10 backdrop-blur-md border border-white/15 rounded-xl space-y-1.5 text-xs shadow">
@@ -1874,7 +1877,7 @@
       }
 
       if (ok) {
-        Storage.set(STORAGE_KEYS.DELIVERY, {
+        const savedOk = Storage.set(STORAGE_KEYS.DELIVERY, {
           type: STATE.deliveryType, name: name.value.trim(), phone: pDigits,
           tableNumber: STATE.deliveryType === 'table' ? String(parseInt(tableVal, 10)) : '',
           street: $('del-street').value.trim(), numExt: $('del-num-ext').value.trim(),
@@ -1882,6 +1885,10 @@
           notes: $('del-notes').value.trim(),
           gps: STATE.gpsCoords || null
         });
+        if (!savedOk) {
+          showToast('No se pudieron guardar los datos de entrega en este dispositivo.', 'error');
+          return false;
+        }
         updateTableModeBanner(true);
       }
       return ok;
@@ -2028,6 +2035,9 @@
 
         STATE.cart = [];
         Storage.set(STORAGE_KEYS.CART, []);
+        ['card-number', 'card-holder', 'card-expiry', 'card-cvv', 'cash-amount'].forEach(id => {
+          if ($(id)) $(id).value = '';
+        });
         renderCartDrawer();
         closeCheckout();
         showToast('¡Pedido confirmado con éxito!', 'success');
@@ -2098,7 +2108,9 @@
         if (ord.deliveryType === 'delivery' && gps && Number.isFinite(gps.lat) && Number.isFinite(gps.lng)) {
           mapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${gps.lat},${gps.lng}`;
         } else {
-          const dest = encodeURIComponent(ord.deliveryType === 'delivery' ? `${ord.deliveryInfo.street} ${ord.deliveryInfo.numExt}, ${ord.deliveryInfo.colonia}` : CONFIG.address);
+          const dest = encodeURIComponent(ord.deliveryType === 'delivery'
+            ? `${ord.deliveryInfo?.street || ''} ${ord.deliveryInfo?.numExt || ''}, ${ord.deliveryInfo?.colonia || ''}`
+            : CONFIG.address);
           mapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${dest}`;
         }
       }
@@ -2119,7 +2131,7 @@
         }
         msg += `*Pago:* ${ord.paymentMethod === 'card' ? 'Tarjeta' : 'Efectivo'}${ord.paymentMethod === 'cash' && ord.cashPaid ? ` (Paga con ${formatMoney(ord.cashPaid)})` : ''}\n`;
         msg += `*Total:* ${formatMoney(ord.total)}\n\n*Detalle del pedido:*\n`;
-        ord.items.forEach(l => {
+        (Array.isArray(ord.items) ? ord.items : []).forEach(l => {
           const it = STATE.menu.find(m => m.id === l.itemId) || { name: 'Platillo' };
           const optParts = [];
           if (l.options?.tortilla) optParts.push(l.options.tortilla);
@@ -2577,6 +2589,11 @@
       if (!ok) return;
 
       const isOwnPhone = !!(STATE.customer && STATE.customer.phone === phone);
+      if (STATE.customer && STATE.customer.pin && !isOwnPhone && !pin) {
+        errPin.textContent = 'Al cambiar tu teléfono, ingresa tu nuevo PIN de 4 dígitos';
+        errPin.classList.remove('hidden');
+        return;
+      }
       const localExisting = getLocalCustomersMap()[phone] || null;
       if (!isOwnPhone) {
         if (window.TaqueriaCloud && window.TaqueriaCloud.isEnabled()) {
@@ -2689,6 +2706,21 @@
           tableNumber: savedDel.tableNumber || ''
         });
       }
+      [
+        'acc-name', 'acc-phone', 'acc-email', 'acc-pin',
+        'acc-street', 'acc-num-ext', 'acc-num-int', 'acc-colonia', 'acc-notes',
+        'login-phone', 'login-pin',
+        'del-name', 'del-phone', 'del-street', 'del-num-ext', 'del-num-int', 'del-colonia', 'del-notes',
+        'card-number', 'card-holder', 'card-expiry', 'card-cvv', 'cash-amount'
+      ].forEach(id => {
+        if ($(id)) $(id).value = '';
+      });
+      if ($('acc-pin')) $('acc-pin').placeholder = 'Ej. 1234';
+      if ($('acc-submit-label')) $('acc-submit-label').textContent = 'Crear mi cuenta';
+      if ($('acc-consent')) $('acc-consent').checked = false;
+      ['err-acc-name', 'err-acc-phone', 'err-acc-email', 'err-acc-pin', 'err-login'].forEach(id => {
+        if ($(id)) $(id).classList.add('hidden');
+      });
       syncLocationUI();
       syncAccountUI();
       showToast('Sesión cerrada', 'info');
@@ -2931,7 +2963,7 @@
       });
       $('card-expiry').addEventListener('input', e => {
         let v = e.target.value.replace(/\D/g, '').slice(0, 4);
-        if (v.length >= 2) v = v.slice(0, 2) + '/' + v.slice(2);
+        if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2);
         e.target.value = v;
       });
       $('cash-amount').addEventListener('input', updateCashChange);
@@ -3053,7 +3085,23 @@
       loadMenu();
 
       const savedCart = Storage.get(STORAGE_KEYS.CART);
-      if (Array.isArray(savedCart)) STATE.cart = savedCart;
+      if (Array.isArray(savedCart)) {
+        STATE.cart = savedCart
+          .filter(line =>
+            line &&
+            typeof line === 'object' &&
+            typeof line.itemId === 'string' &&
+            line.itemId.trim() !== '' &&
+            Number.isFinite(Number(line.quantity)) &&
+            Number(line.quantity) >= 1
+          )
+          .map(line => ({
+            ...line,
+            quantity: Math.min(CONFIG.maxQtyPerLine, Math.max(1, Math.floor(Number(line.quantity)))),
+            options: (line.options && typeof line.options === 'object' && !Array.isArray(line.options)) ? line.options : {},
+            notes: typeof line.notes === 'string' ? line.notes : ''
+          }));
+      }
 
       const savedCustomer = Storage.get(STORAGE_KEYS.CUSTOMER);
       if (savedCustomer && savedCustomer.phone) STATE.customer = savedCustomer;
@@ -3213,8 +3261,12 @@
             }
             avatar.src = googleUser.picture;
           }
-        } else if (avatar) {
-          avatar.remove();
+        } else {
+          if (avatar) avatar.remove();
+          if (!STATE.customer) {
+            lbl.textContent = 'Registrarse';
+            icon.className = 'fa-solid fa-user-plus text-accent text-xs';
+          }
         }
       }
       window.__welcomeApplyGoogleBadge = applyGoogleBadge;

@@ -66,34 +66,112 @@ window.TAQUERIA_CLOUD = {
     }
   }
 
+  function cloneContainer(val) {
+    if (Array.isArray(val)) return [...val];
+    if (val && typeof val === 'object') return { ...val };
+    return {};
+  }
+
+  function isNonNegativeIntKey(k) {
+    return /^(0|[1-9]\d*)$/.test(String(k));
+  }
+
   function applyRtdbPatch(root, path, data, isPatch) {
     const cleanPath = String(path || '/').replace(/^\/+|\/+$/g, '');
-    if (!cleanPath) {
-      if (isPatch && data && typeof data === 'object' && root && typeof root === 'object') {
-        return Object.assign({}, root, data);
+
+    if (isPatch && data && typeof data === 'object' && !Array.isArray(data)) {
+      let next = (root && typeof root === 'object') ? cloneContainer(root) : {};
+      const prefix = cleanPath ? `${cleanPath}/` : '';
+      const entries = Object.entries(data)
+        .map(([k, v]) => {
+          const keyStr = String(k || '').replace(/^\/+|\/+$/g, '');
+          const fullPath = keyStr ? (prefix ? `${prefix}${keyStr}` : keyStr) : cleanPath;
+          const parts = fullPath ? fullPath.split('/').filter(Boolean) : [];
+          const last = parts.length ? parts[parts.length - 1] : '';
+          const parent = parts.slice(0, -1).join('/');
+          const isDel = (v === null || v === undefined);
+          return { fullPath, parent, last, isDel, value: v };
+        })
+        .filter(item => item.fullPath !== '');
+
+      // Aplicar primero actualizaciones/inserciones y al final borrados
+      // (ordenando índices numéricos descendentemente dentro del mismo padre para evitar desplazamientos)
+      const updates = entries.filter(e => !e.isDel);
+      const deletes = entries.filter(e => e.isDel).sort((a, b) => {
+        if (a.parent === b.parent && isNonNegativeIntKey(a.last) && isNonNegativeIntKey(b.last)) {
+          return Number(b.last) - Number(a.last);
+        }
+        return 0;
+      });
+
+      for (const item of updates) {
+        next = applyRtdbPatch(next, item.fullPath, item.value, false);
       }
+      for (const item of deletes) {
+        next = applyRtdbPatch(next, item.fullPath, item.value, false);
+      }
+      return next;
+    }
+
+    if (!cleanPath) {
       return data;
     }
 
-    const parts = cleanPath.split('/');
-    const base = (root && typeof root === 'object' && !Array.isArray(root)) ? { ...root } : {};
+    const parts = cleanPath.split('/').filter(Boolean);
+    const base = (root && typeof root === 'object')
+      ? (Array.isArray(root)
+          ? (isNonNegativeIntKey(parts[0]) ? [...root] : Object.assign({}, root))
+          : { ...root })
+      : {};
     let curr = base;
+
     for (let i = 0; i < parts.length - 1; i++) {
       const k = parts[i];
-      if (!curr[k] || typeof curr[k] !== 'object') curr[k] = {};
-      else curr[k] = Array.isArray(curr[k]) ? [...curr[k]] : { ...curr[k] };
+      const nextKey = parts[i + 1];
+      const existing = curr[k];
+      if (!existing || typeof existing !== 'object') {
+        curr[k] = {};
+      } else if (Array.isArray(existing)) {
+        curr[k] = isNonNegativeIntKey(nextKey) ? [...existing] : Object.assign({}, existing);
+      } else {
+        curr[k] = { ...existing };
+      }
       curr = curr[k];
     }
 
     const lastKey = parts[parts.length - 1];
-    if (isPatch && data && typeof data === 'object' && curr[lastKey] && typeof curr[lastKey] === 'object') {
-      curr[lastKey] = { ...curr[lastKey], ...data };
-    } else if (!isPatch && (data === null || data === undefined)) {
-      delete curr[lastKey];
+    if (data === null || data === undefined) {
+      if (Array.isArray(curr) && isNonNegativeIntKey(lastKey)) {
+        const idx = Number(lastKey);
+        if (idx < curr.length) curr.splice(idx, 1);
+      } else if (curr && typeof curr === 'object') {
+        delete curr[lastKey];
+      }
+    } else if (Array.isArray(curr) && isNonNegativeIntKey(lastKey)) {
+      curr[Number(lastKey)] = data;
     } else {
       curr[lastKey] = data;
     }
     return base;
+  }
+
+  async function testDatabaseUrl(rawUrl, path = 'store') {
+    const clean = normalizeUrl(rawUrl);
+    if (!clean) throw new Error('URL inválida. Debe comenzar con https://');
+    const cleanPath = String(path || '').replace(/^\/+|\/+$/g, '');
+    const url = cleanPath ? `${clean}/taqueria/${cleanPath}.json` : `${clean}/taqueria.json`;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+    const opts = { method: 'GET', headers: { 'Content-Type': 'application/json' } };
+    if (ctrl) opts.signal = ctrl.signal;
+    try {
+      const res = await fetch(url, opts);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return { url: clean, data };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   function subscribe(path, onUpdate, onStatus) {
@@ -127,19 +205,30 @@ window.TAQUERIA_CLOUD = {
       } catch (e) {}
     };
 
+    const closeTerminal = (status) => {
+      if (closed) return;
+      closed = true;
+      if (es) {
+        try { es.close(); } catch (e) {}
+        es = null;
+      }
+      if (onStatus) onStatus(status);
+    };
+
     es.onopen = () => {
       if (!closed && onStatus) onStatus('connected');
     };
     es.addEventListener('put', handleEvent(false));
     es.addEventListener('patch', handleEvent(true));
-    es.addEventListener('cancel', () => {
-      if (!closed && onStatus) onStatus('error');
-    });
-    es.addEventListener('auth_revoked', () => {
-      if (!closed && onStatus) onStatus('error');
-    });
+    es.addEventListener('cancel', () => closeTerminal('error'));
+    es.addEventListener('auth_revoked', () => closeTerminal('error'));
     es.onerror = () => {
-      if (!closed && onStatus) onStatus('error');
+      if (closed) return;
+      if (es && es.readyState === 2) {
+        closeTerminal('error');
+      } else if (onStatus) {
+        onStatus('error');
+      }
     };
 
     return {
@@ -197,6 +286,8 @@ window.TAQUERIA_CLOUD = {
   window.TaqueriaCloud = {
     getDatabaseUrl,
     setLocalDatabaseUrl,
+    normalizeUrl,
+    testDatabaseUrl,
     isEnabled: () => !!getDatabaseUrl(),
     get: (path) => request('GET', path),
     put: (path, data) => request('PUT', path, data),
