@@ -14,6 +14,8 @@
   <title>Taquería El Buen Taquito</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+  <link rel="dns-prefetch" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="firebase-config.js"></script>
@@ -555,28 +557,55 @@
          está limitado a hover:hover + pointer:fine)
        ========================================================== */
     @media (max-width: 767px), (pointer: coarse) {
-      :root { --blur-1: 8px; --blur-2: 12px; --blur-3: 12px; }
+      :root { --blur-1: 6px; --blur-2: 8px; --blur-3: 10px; }
       body { background-attachment: scroll !important; }
-      .glass, .liquid-modal, .liquid-card, .welcome-panel, .welcome-root, .in-fld {
-        backdrop-filter: blur(12px) saturate(165%) !important;
-        -webkit-backdrop-filter: blur(12px) saturate(165%) !important;
+      /* Orbes con radial-gradient ligero en vez de filter: blur(130px) en GPU móvil */
+      .orb-a, .orb-b, .orb-c {
+        animation: none !important;
+        filter: none !important;
+        will-change: auto !important;
+        background: transparent !important;
+      }
+      .orb-a { background: radial-gradient(circle, rgba(37, 99, 235, 0.34) 0%, transparent 68%) !important; }
+      .orb-b { background: radial-gradient(circle, rgba(249, 115, 22, 0.28) 0%, transparent 68%) !important; }
+      .orb-c { background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, transparent 68%) !important; }
+      .welcome-orb {
+        animation: none !important;
+        filter: none !important;
+      }
+      .welcome-orb-a { background: radial-gradient(circle, rgba(63, 145, 255, 0.38) 0%, transparent 70%) !important; }
+      .welcome-orb-b { background: radial-gradient(circle, rgba(255, 122, 26, 0.34) 0%, transparent 70%) !important; }
+      /* Sin backdrop-filter en cada tarjeta al hacer scroll (máximo 60fps en celular) */
+      .liquid-card {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background: linear-gradient(155deg, rgba(16, 40, 82, 0.92), rgba(8, 22, 52, 0.95)) !important;
+      }
+      .glass, .liquid-modal, .welcome-panel, .welcome-root, .in-fld {
+        backdrop-filter: blur(8px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(8px) saturate(145%) !important;
       }
       .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl {
-        backdrop-filter: blur(8px) saturate(140%) !important;
-        -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background-color: rgba(8, 24, 58, 0.88);
       }
       .liquid-card::before, .btn-p::before { animation: none !important; }
-      .liquid-card.liquid-card-active::before { opacity: 0.5; }
+      .liquid-card.liquid-card-active::before { opacity: 0.45; }
       .liquid-card::after, .btn-p::after { animation: none !important; display: none; }
-      .card-item.card-item { --reveal-b: 0px; filter: none; }
+      .card-item.card-item {
+        --reveal-y: 0px; --reveal-s: 1; --reveal-o: 1; --reveal-b: 0px;
+        opacity: 1 !important;
+        filter: none !important;
+        transform: none !important;
+        transition: border-color 0.2s ease, opacity 0.2s ease !important;
+      }
+      .menu-sec {
+        content-visibility: auto;
+        contain-intrinsic-size: 0 280px;
+      }
       .ember { display: none !important; }
       .mesh-layer { animation: none !important; }
-      .orb-a, .orb-b, .orb-c, .welcome-orb { animation: none !important; }
-      .welcome-orb { filter: blur(60px) saturate(1.2) !important; }
-      [class*="blur-["] { filter: blur(70px) !important; }
-    }
-    @media (max-width: 640px) {
-      .orb-a, .orb-b, .orb-c { will-change: auto; }
     }
 
 
@@ -1398,25 +1427,82 @@
       });
     }
 
+    function optimizeImgUrl(url, width = 400, quality = 65) {
+      if (typeof url !== 'string') return SVG_TACO;
+      if (!url.includes('images.unsplash.com/')) return url;
+      try {
+        const u = new URL(url);
+        u.searchParams.set('w', String(width));
+        u.searchParams.set('q', String(quality));
+        u.searchParams.set('auto', 'format');
+        u.searchParams.set('fit', 'crop');
+        return u.toString();
+      } catch (e) {
+        return url;
+      }
+    }
+
+    function imgSrcAttrs(url, thumb = true) {
+      const raw = url || SVG_TACO;
+      if (!String(raw).includes('images.unsplash.com/')) {
+        return `src="${escapeHtml(raw)}"`;
+      }
+      const sm = optimizeImgUrl(raw, thumb ? 360 : 600, 65);
+      const lg = optimizeImgUrl(raw, thumb ? 640 : 960, 72);
+      const sizes = thumb ? '(max-width: 640px) 96px, 320px' : '(max-width: 640px) 100vw, 1024px';
+      return `src="${escapeHtml(sm)}" srcset="${escapeHtml(sm)} ${thumb ? 360 : 600}w, ${escapeHtml(lg)} ${thumb ? 640 : 960}w" sizes="${sizes}"`;
+    }
+
+    let renderedSlidesKey = '';
     function renderCarousel() {
       const track = $('carousel-track'), dots = $('carousel-indicators'), slides = STATE.slides;
       if (!slides.length) return;
-      track.innerHTML = slides.map((s, i) => `
-        <div class="absolute inset-0 transition-opacity duration-500 ${i === STATE.slideIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}">
-          <img src="${escapeHtml(s.image)}" alt="${escapeHtml(s.title)}" loading="lazy" onerror="this.onerror=null;this.src=SVG_TACO" class="w-full h-full object-cover">
-          <div class="absolute inset-0 bg-gradient-to-t from-bg-page via-bg-page/40 to-transparent flex flex-col justify-end p-4 sm:p-6">
-            <span class="text-[9px] uppercase font-bold text-gold tracking-wider">Especial</span>
-            <h2 class="text-sm sm:text-xl font-extrabold text-white leading-tight">${escapeHtml(s.title)}</h2>
-            <p class="text-xs text-text-muted mt-0.5 line-clamp-1 max-w-sm">${escapeHtml(s.subtitle)}</p>
-          </div>
-        </div>`).join('');
-      dots.innerHTML = slides.map((_, i) => `<button type="button" data-slide="${i}" aria-label="Ir a diapositiva ${i + 1}" class="w-2 h-2 rounded-full transition-all ${i === STATE.slideIndex ? 'bg-gold w-4' : 'bg-white/40'}"></button>`).join('');
+      const key = slides.map(s => `${s.id}|${s.image}|${s.title}|${s.subtitle}`).join('~');
+      if (key !== renderedSlidesKey || track.children.length !== slides.length) {
+        renderedSlidesKey = key;
+        track.innerHTML = slides.map((s, i) => `
+          <div class="carousel-slide absolute inset-0 transition-opacity duration-500 ${i === STATE.slideIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}">
+            <img ${imgSrcAttrs(s.image, false)} alt="${escapeHtml(s.title)}" loading="eager" decoding="async" ${i === 0 ? 'fetchpriority="high"' : ''} onerror="this.onerror=null;this.removeAttribute('srcset');this.src=SVG_TACO" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-bg-page via-bg-page/40 to-transparent flex flex-col justify-end p-4 sm:p-6">
+              <span class="text-[9px] uppercase font-bold text-gold tracking-wider">Especial</span>
+              <h2 class="text-sm sm:text-xl font-extrabold text-white leading-tight">${escapeHtml(s.title)}</h2>
+              <p class="text-xs text-text-muted mt-0.5 line-clamp-1 max-w-sm">${escapeHtml(s.subtitle)}</p>
+            </div>
+          </div>`).join('');
+        dots.innerHTML = slides.map((_, i) => `<button type="button" data-slide="${i}" aria-label="Ir a diapositiva ${i + 1}" class="h-2 rounded-full transition-all ${i === STATE.slideIndex ? 'bg-gold w-4' : 'bg-white/40 w-2'}"></button>`).join('');
+      } else {
+        updateCarouselActiveSlide();
+      }
+    }
+
+    function updateCarouselActiveSlide() {
+      const slideEls = $('carousel-track')?.children || [];
+      for (let i = 0; i < slideEls.length; i++) {
+        const active = i === STATE.slideIndex;
+        slideEls[i].classList.toggle('opacity-100', active);
+        slideEls[i].classList.toggle('z-10', active);
+        slideEls[i].classList.toggle('opacity-0', !active);
+        slideEls[i].classList.toggle('z-0', !active);
+        slideEls[i].classList.toggle('pointer-events-none', !active);
+      }
+      const dotEls = $('carousel-indicators')?.children || [];
+      for (let i = 0; i < dotEls.length; i++) {
+        const active = i === STATE.slideIndex;
+        dotEls[i].classList.toggle('bg-gold', active);
+        dotEls[i].classList.toggle('w-4', active);
+        dotEls[i].classList.toggle('bg-white/40', !active);
+        dotEls[i].classList.toggle('w-2', !active);
+      }
     }
 
     function setSlide(i) {
       if (!STATE.slides.length) return;
       STATE.slideIndex = (i + STATE.slides.length) % STATE.slides.length;
-      renderCarousel();
+      if ($('carousel-track')?.children.length === STATE.slides.length) {
+        updateCarouselActiveSlide();
+      } else {
+        renderCarousel();
+      }
     }
     function startCarousel() {
       stopCarousel();
@@ -1435,6 +1521,7 @@
       }
 
       const cats = getCategories();
+      let renderedCount = 0;
       container.innerHTML = cats.map(cat => {
         const items = filtered.filter(it => it.category === cat);
         if (!items.length) return '';
@@ -1447,11 +1534,12 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               ${items.map(it => {
                 const isAvail = it.available !== false;
+                const isEager = renderedCount++ < 3;
                 return `
                 <div class="card-item group liquid-card ${isAvail ? 'liquid-card-active cursor-pointer active:scale-[0.99]' : 'border-red-500/30 opacity-75 cursor-not-allowed'} rounded-2xl p-3 flex flex-row sm:flex-col justify-between gap-3 sm:gap-2 transition-all relative overflow-hidden" data-id="${escapeHtml(it.id)}" data-available="${isAvail}" ${isAvail ? `role="button" tabindex="0" aria-label="Personalizar ${escapeHtml(it.name)}"` : ''}>
                   ${!isAvail ? `<span class="absolute top-2 right-2 sm:right-auto sm:left-2 z-10 bg-error/90 text-white font-bold text-[9px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow">Agotado</span>` : ''}
                   <div class="order-2 sm:order-1 relative w-24 h-24 sm:w-full sm:h-36 rounded-xl overflow-hidden bg-blue-950/60 border border-white/15 shrink-0 self-center sm:self-stretch">
-                    <img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name)}" loading="lazy" onerror="this.onerror=null;this.src=SVG_TACO" class="w-full h-full object-cover ${isAvail ? 'group-hover:scale-105' : 'grayscale'} transition-transform duration-300">
+                    <img ${imgSrcAttrs(it.image, true)} alt="${escapeHtml(it.name)}" width="192" height="192" loading="${isEager ? 'eager' : 'lazy'}" decoding="async" ${isEager ? 'fetchpriority="high"' : ''} onerror="this.onerror=null;this.removeAttribute('srcset');this.src=SVG_TACO" class="w-full h-full object-cover ${isAvail ? 'group-hover:scale-105' : 'grayscale'} transition-transform duration-300">
                     <span class="hidden sm:inline-block absolute top-2 right-2 bg-blue-950/65 backdrop-blur-md px-2.5 py-0.5 rounded-full text-xs font-bold text-gold border border-orange-400/40 shadow">${formatMoney(it.price)}</span>
                   </div>
                   <div class="order-1 sm:order-2 flex-1 min-w-0 flex flex-col justify-between">
@@ -3160,8 +3248,9 @@
         }, 480);
       }
 
-      /* ---------- Parte C: cascada del menú (IntersectionObserver + MutationObserver) ---------- */
-      const cardIO = ('IntersectionObserver' in window)
+      /* ---------- Parte C: cascada del menú (instantánea en móvil, IO en escritorio) ---------- */
+      const isTouchOrSmall = window.matchMedia && window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+      const cardIO = (!isTouchOrSmall && 'IntersectionObserver' in window)
         ? new IntersectionObserver((entries) => {
             entries.forEach(en => {
               if (en.isIntersecting) { en.target.classList.add('revealed'); cardIO.unobserve(en.target); }
@@ -3174,12 +3263,6 @@
           card.setAttribute('data-reveal-obs', '1');
           if (cardIO) {
             cardIO.observe(card);
-            setTimeout(() => {
-              if (!card.classList.contains('revealed')) {
-                const r = card.getBoundingClientRect();
-                if (r.top < window.innerHeight + 120) card.classList.add('revealed');
-              }
-            }, 450);
           } else {
             card.classList.add('revealed');
           }

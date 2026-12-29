@@ -14,6 +14,8 @@
   <title>Panel de Administración | Taquería El Buen Taquito</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+  <link rel="dns-prefetch" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="firebase-config.js"></script>
@@ -269,18 +271,28 @@
 
     /* ---- Rendimiento móvil / tablet de cocina ---- */
     @media (max-width: 767px), (pointer: coarse) {
-      :root { --blur-1: 8px; --blur-2: 12px; --blur-3: 12px; }
-      .glass, .liquid-modal, .liquid-card, .in-fld {
-        backdrop-filter: blur(12px) saturate(160%) !important;
-        -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+      :root { --blur-1: 6px; --blur-2: 8px; --blur-3: 10px; }
+      .liquid-orb-blue, .liquid-orb-orange {
+        animation: none !important;
+        filter: none !important;
+      }
+      .liquid-orb-blue { background: radial-gradient(circle, rgba(37, 99, 235, 0.34) 0%, transparent 68%) !important; }
+      .liquid-orb-orange { background: radial-gradient(circle, rgba(249, 115, 22, 0.28) 0%, transparent 68%) !important; }
+      .glass, .liquid-card {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background: linear-gradient(155deg, rgba(16, 40, 82, 0.92), rgba(8, 22, 52, 0.95)) !important;
+      }
+      .liquid-modal, .in-fld {
+        backdrop-filter: blur(8px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(8px) saturate(145%) !important;
       }
       .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl {
-        backdrop-filter: blur(12px) saturate(150%) !important;
-        -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background-color: rgba(8, 24, 58, 0.88);
       }
       body { background-attachment: scroll !important; }
-      .liquid-orb-blue, .liquid-orb-orange { animation: none !important; }
-      [class*="blur-["] { filter: blur(70px) !important; }
       .btn-p::after, .btn-gold::after { animation: none !important; }
     }
     @media print {
@@ -1817,6 +1829,18 @@
       select.value = curr;
     }
 
+    function optimizeThumbUrl(url, width = 320, quality = 62) {
+      if (typeof url !== 'string' || !url.includes('images.unsplash.com/')) return url || SVG_TACO;
+      try {
+        const u = new URL(url);
+        u.searchParams.set('w', String(width));
+        u.searchParams.set('q', String(quality));
+        u.searchParams.set('auto', 'format');
+        u.searchParams.set('fit', 'crop');
+        return u.toString();
+      } catch (e) { return url; }
+    }
+
     function renderDishes() {
       updateKpis();
       renderCategoryFilter();
@@ -1850,7 +1874,7 @@
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <!-- Foto con disparador para cambiar foto rápida -->
               <div class="relative group shrink-0">
-                <img src="${escapeHtml(it.image)}" alt="" onerror="this.onerror=null;this.src=SVG_TACO" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-slate-900 border border-white/10" id="dish-img-${escapeHtml(it.id)}">
+                <img src="${escapeHtml(optimizeThumbUrl(it.image, 200, 62))}" alt="" width="64" height="64" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=SVG_TACO" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-slate-900 border border-white/10" id="dish-img-${escapeHtml(it.id)}">
                 <label class="absolute inset-0 bg-slate-950/80 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center rounded-xl cursor-pointer transition-opacity text-white text-[9px] font-bold" title="Cambiar foto de este platillo">
                   <i class="fa-solid fa-camera text-xs mb-0.5 text-gold"></i>
                   <span>Cambiar</span>
@@ -1908,7 +1932,7 @@
       container.innerHTML = STATE.slides.map((s, idx) => `
         <div class="glass rounded-2xl overflow-hidden border border-white/10 group flex flex-col justify-between">
           <div class="relative aspect-video bg-slate-900">
-            <img src="${escapeHtml(s.image)}" alt="" onerror="this.onerror=null;this.src=SVG_TACO" class="w-full h-full object-cover">
+            <img src="${escapeHtml(optimizeThumbUrl(s.image, 600, 68))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=SVG_TACO" class="w-full h-full object-cover">
             <span class="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-slate-950/70 text-white font-mono text-[10px]">#${idx + 1}</span>
             <button type="button" class="btn-delete-slide absolute top-2 right-2 w-7 h-7 rounded-lg bg-red-600/80 hover:bg-red-600 text-white flex items-center justify-center text-xs shadow transition-all" data-index="${idx}" title="Eliminar este banner">
               <i class="fa-solid fa-trash-can"></i>
