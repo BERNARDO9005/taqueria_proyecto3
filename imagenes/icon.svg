@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#061630"/>
+      <stop offset="55%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <linearGradient id="taco" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="55%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="240" r="145" fill="#ffffff" fill-opacity="0.1"/>
+  <path d="M112 316 C112 190, 400 190, 400 316 Z" fill="url(#taco)" stroke="#fff7ed" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M150 286 Q190 250 230 278 T310 272 T362 288" fill="none" stroke="#22c55e" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="205" cy="252" r="12" fill="#ef4444"/>
+  <circle cx="268" cy="238" r="11" fill="#fde047"/>
+  <circle cx="322" cy="256" r="10" fill="#ef4444"/>
+  <text x="256" y="405" font-family="system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#ffffff" text-anchor="middle">EL BUEN</text>
+  <text x="256" y="448" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="700" fill="#fed7aa" text-anchor="middle">TAQUITO</text>
+</svg>

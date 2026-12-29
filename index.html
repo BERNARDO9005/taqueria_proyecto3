@@ -2,7 +2,15 @@
 <html lang="es-MX" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#050e24">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Buen Taquito">
+  <link rel="icon" type="image/svg+xml" href="imagenes/icon.svg">
+  <link rel="apple-touch-icon" href="imagenes/icon.svg">
+  <link rel="manifest" href="manifest.json">
   <title>Taquería El Buen Taquito</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,7 +61,17 @@
     @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
     .no-sb::-webkit-scrollbar { display: none; }
     .no-sb { -ms-overflow-style: none; scrollbar-width: none; }
+    html, body { overflow-x: clip; }
+    button, a { touch-action: manipulation; }
     body.modal-open { overflow: hidden; }
+    @media (max-width: 640px) {
+      .in-fld, #input-search { font-size: 16px !important; }
+      .in-fld { padding: 0.625rem 0.85rem; }
+      header.header-capsule { padding-top: env(safe-area-inset-top); }
+      main { padding-bottom: calc(6.75rem + env(safe-area-inset-bottom)); }
+    }
+    .safe-bottom-bar { bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+    .safe-pb { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
     body.antialiased { font-family: -apple-system, "SF Pro Display", "Inter", system-ui, sans-serif; }
     h1, h2, h3, h4 { font-weight: 700; letter-spacing: -0.02em; }
 
@@ -486,18 +504,7 @@
     .btn-welcome-sec {
       background: linear-gradient(150deg, rgba(255,255,255,0.16), rgba(30,58,95,0.5));
     }
-    .gsi-wrap { position: relative; width: 100%; }
-    .gsi-host {
-      position: absolute; inset: 0; opacity: 0;
-      display: flex; align-items: center; justify-content: center;
-      overflow: hidden; pointer-events: none;
-    }
-    .gsi-host > div, .gsi-host > div * { pointer-events: auto; }
-    .welcome-notice {
-      margin-top: 0.5rem; font-size: 10px; line-height: 1.5; color: var(--amber);
-      background: rgba(255,122,26,0.12); border: 1px solid rgba(255,179,71,0.35);
-      padding: 0.4rem 0.55rem; border-radius: 0.6rem; text-align: left;
-    }
+    .btn-welcome-link { background: transparent; border: 0; }
     .welcome-link {
       display: inline-block; margin-top: 0.35rem;
       font-size: 11px; color: rgba(169,188,208,0.92);
@@ -518,7 +525,6 @@
     .btn-welcome-gps:hover { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255,122,26,0.22), 0 0 16px rgba(255,122,26,0.3); }
     .btn-welcome-gps:active { transform: scale(0.97); }
     .btn-welcome-gps:disabled { opacity: 0.6; cursor: wait; }
-    .google-avatar { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.55); }
 
     /* ---- Blindaje de interacción (la portada nunca debe bloquear la app) ---- */
     .welcome-root { pointer-events: auto; }
@@ -701,8 +707,8 @@
     </section>
     <div id="menu-container" class="space-y-8"></div>
 
-    <!-- Barras Flotantes Inferiores (Rastreador + Barra de Carrito tipo Rappi) -->
-    <div class="fixed bottom-3 inset-x-3 sm:left-auto sm:right-6 sm:w-96 z-30 flex flex-col gap-2 pointer-events-none">
+    <!-- Barras Flotantes Inferiores (Rastreador + Barra de Carrito tipo DiDi) -->
+    <div class="fixed safe-bottom-bar inset-x-3 sm:left-auto sm:right-6 sm:w-96 z-30 flex flex-col gap-2 pointer-events-none">
       <div id="tracker-banner" class="hidden pointer-events-auto">
         <div class="glass border border-accent/50 rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-3 text-white">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -905,61 +911,44 @@
           </div>
         </div>
 
-        <!-- Step 2: Payment -->
+        <!-- Step 2: Payment (estilo DiDi: pago al recibir, sin datos de tarjeta) -->
         <div id="step-payment" class="space-y-2.5 hidden">
-          <div class="grid grid-cols-2 gap-1.5 bg-blue-950/50 p-1 rounded-xl border border-white/15">
-            <button type="button" id="pay-method-card" class="py-1.5 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1"><i class="fa-solid fa-credit-card text-xs"></i> Tarjeta</button>
-            <button type="button" id="pay-method-cash" class="py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1"><i class="fa-solid fa-money-bill-wave text-xs"></i> Efectivo</button>
+          <div class="grid grid-cols-3 gap-1 bg-blue-950/50 p-1 rounded-xl border border-white/15 text-[11px]">
+            <button type="button" id="pay-method-cash" class="py-2 px-1 rounded-lg font-bold liquid-pill-active text-white flex flex-col items-center justify-center gap-0.5"><i class="fa-solid fa-money-bill-wave text-xs"></i><span>Efectivo</span></button>
+            <button type="button" id="pay-method-terminal" class="py-2 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex flex-col items-center justify-center gap-0.5"><i class="fa-solid fa-credit-card text-xs"></i><span>Terminal</span></button>
+            <button type="button" id="pay-method-transfer" class="py-2 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex flex-col items-center justify-center gap-0.5"><i class="fa-solid fa-building-columns text-xs"></i><span>Transfer.</span></button>
           </div>
-          <div class="p-2 bg-white/5 rounded-xl border border-white/15 flex items-center justify-between text-xs">
-            <span class="text-text-muted">Total a pagar:</span><span id="checkout-pay-total" class="text-gold font-extrabold text-sm">$0.00</span>
+          <div class="p-2.5 bg-white/5 rounded-xl border border-white/15 flex items-center justify-between text-xs">
+            <span class="text-text-muted">Total a pagar al recibir:</span><span id="checkout-pay-total" class="text-gold font-extrabold text-sm">$0.00</span>
           </div>
-          <div id="payment-card-form" class="space-y-2">
-            <p class="p-1.5 rounded-lg bg-orange-500/15 border border-orange-400/30 text-orange-200 text-[10px]"><i class="fa-solid fa-circle-info mr-1"></i> Simulación: no se procesan pagos reales.</p>
-            <div>
-              <label for="card-number" class="block font-medium text-text-muted mb-0.5 text-[11px]">Número de tarjeta *</label>
-              <input type="text" id="card-number" maxlength="19" placeholder="4000 1234 5678 9010" class="in-fld font-mono">
-              <p id="err-card-number" class="text-error text-[10px] hidden"></p>
-              <p class="text-[9px] text-text-muted mt-0.5">Tip declinada: <span class="text-gold font-mono">4000 0000 0000 0002</span></p>
-            </div>
-            <div>
-              <label for="card-holder" class="block font-medium text-text-muted mb-0.5 text-[11px]">Titular *</label>
-              <input type="text" id="card-holder" placeholder="Como figura en la tarjeta" class="in-fld">
-              <p id="err-card-holder" class="text-error text-[10px] hidden"></p>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label for="card-expiry" class="block font-medium text-text-muted mb-0.5 text-[11px]">Vencimiento (MM/AA) *</label>
-                <input type="text" id="card-expiry" maxlength="5" inputmode="numeric" autocomplete="cc-exp" placeholder="12/28" class="in-fld font-mono">
-                <p id="err-card-expiry" class="text-error text-[10px] hidden"></p>
-              </div>
-              <div>
-                <label for="card-cvv" class="block font-medium text-text-muted mb-0.5 text-[11px]">CVV *</label>
-                <input type="password" id="card-cvv" maxlength="4" placeholder="123" class="in-fld font-mono">
-                <p id="err-card-cvv" class="text-error text-[10px] hidden"></p>
-              </div>
-            </div>
-          </div>
-          <div id="payment-cash-form" class="space-y-2 hidden">
+          <div id="payment-cash-form" class="space-y-2">
             <div>
               <label for="cash-amount" class="block font-medium text-text-muted mb-0.5 text-[11px]">¿Con cuánto pagas? *</label>
-              <input type="number" id="cash-amount" step="0.01" min="0" placeholder="0" class="in-fld font-bold">
+              <input type="number" id="cash-amount" step="0.01" min="0" inputmode="decimal" placeholder="Ej. 200" class="in-fld font-bold">
               <p id="err-cash-amount" class="text-error text-[10px] hidden"></p>
             </div>
-            <div class="grid grid-cols-4 gap-1" id="quick-cash-buttons">
-              <button type="button" data-val="exact" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">Exacto</button>
-              <button type="button" data-val="100" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">$100</button>
-              <button type="button" data-val="200" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">$200</button>
-              <button type="button" data-val="500" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">$500</button>
+            <div class="grid grid-cols-4 gap-1.5" id="quick-cash-buttons">
+              <button type="button" data-val="exact" class="py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">Exacto</button>
+              <button type="button" data-val="100" class="py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">$100</button>
+              <button type="button" data-val="200" class="py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">$200</button>
+              <button type="button" data-val="500" class="py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/15 text-[11px]">$500</button>
             </div>
             <div class="p-2.5 rounded-xl bg-blue-950/60 border border-white/15 flex items-center justify-between">
               <div><span class="text-[10px] text-text-muted block">Tu cambio:</span><span id="cash-change-text" class="text-sm font-bold text-success">$0.00</span></div>
               <i class="fa-solid fa-hand-holding-dollar text-lg text-success/60"></i>
             </div>
           </div>
+          <div id="payment-terminal-info" class="hidden p-3 rounded-xl bg-blue-950/60 border border-sky-400/30 text-xs text-sky-100 space-y-1">
+            <p class="font-bold flex items-center gap-1.5 text-accent"><i class="fa-solid fa-credit-card"></i> Pago con terminal al recibir</p>
+            <p class="text-[11px] text-text-muted">No necesitas ingresar datos de tu tarjeta aquí. El repartidor o mostrador cobrará con terminal al entregarte tu pedido.</p>
+          </div>
+          <div id="payment-transfer-info" class="hidden p-3 rounded-xl bg-blue-950/60 border border-emerald-400/30 text-xs text-emerald-100 space-y-1">
+            <p class="font-bold flex items-center gap-1.5 text-success"><i class="fa-solid fa-building-columns"></i> Transferencia al confirmar</p>
+            <p class="text-[11px] text-text-muted">Envía tu pedido y te compartiremos los datos de transferencia por WhatsApp al confirmar tu comanda.</p>
+          </div>
         </div>
       </div>
-      <div class="px-4 py-2.5 border-t border-white/15 bg-white/5 backdrop-blur-xl flex items-center justify-between gap-2">
+      <div class="px-4 py-2.5 safe-pb border-t border-white/15 bg-white/5 backdrop-blur-xl flex items-center justify-between gap-2">
         <button id="btn-checkout-back" class="hidden px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-text-muted hover:text-white font-semibold text-xs border border-white/15">Atrás</button>
         <button id="btn-checkout-next" class="flex-1 btn-p">
           <span>Ir a Forma de Pago</span><i class="fa-solid fa-arrow-right text-[10px]"></i>
@@ -1203,17 +1192,12 @@
       </h1>
       <p class="welcome-sub text-xs mt-1.5 mb-5">Sabor de la calle, directo a tu casa</p>
 
-      <div class="btn-pop space-y-2.5" style="--d:0.55s">
-        <div class="gsi-wrap">
-          <button type="button" id="btn-welcome-google" class="btn-welcome">
-            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.648 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.979 13.409-5.191l-6.191-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
-            <span>Continuar con Google</span>
-          </button>
-          <div id="gsi-button-host" class="gsi-host" aria-hidden="true"></div>
-        </div>
-        <p id="welcome-google-notice" class="welcome-notice hidden"></p>
-        <button type="button" id="btn-welcome-guest" class="btn-welcome btn-welcome-sec">Continuar sin registro</button>
-        <button type="button" id="btn-welcome-account" class="welcome-link">Ya tengo cuenta con teléfono y PIN</button>
+      <div class="btn-pop space-y-2.5" style="--d:0.45s">
+        <button type="button" id="btn-welcome-guest" class="btn-welcome">
+          <i class="fa-solid fa-utensils text-sm"></i>
+          <span>Ver menú y pedir ahora</span>
+        </button>
+        <button type="button" id="btn-welcome-account" class="btn-welcome-link welcome-link">Ya tengo cuenta con teléfono y PIN</button>
       </div>
 
       <div id="welcome-gps-block" class="welcome-gps">
@@ -1224,8 +1208,6 @@
         </button>
         <div id="welcome-gps-status" class="hidden p-1.5 rounded-lg border text-[10px] text-left"></div>
       </div>
-
-      <button type="button" id="btn-google-signout" class="welcome-link hidden">Cerrar sesión de Google</button>
     </div>
   </div>
   <script>
@@ -1302,7 +1284,7 @@
       customer: null, accountEditMode: false,
       searchQuery: '', activeCategory: 'Tacos', slideIndex: 0, slideTimer: null,
       customizerItem: null, editingCartIndex: null, deliveryType: 'delivery',
-      paymentMethod: 'card', gpsCoords: null, trackerTimer: null, dialogCallback: null
+      paymentMethod: 'cash', gpsCoords: null, trackerTimer: null, dialogCallback: null
     };
 
     /* 3. STORAGE */
@@ -1334,18 +1316,6 @@
     const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
     const catSlug = (c) => String(c || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'otros';
     const SVG_TACO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect width='200' height='200' fill='%230a1a3a'/><circle cx='100' cy='100' r='55' fill='%232563eb' opacity='0.28'/><circle cx='115' cy='90' r='35' fill='%23f97316' opacity='0.25'/><path d='M60 120 C60 80, 140 80, 140 120 Z' fill='%23f97316'/><circle cx='85' cy='105' r='5' fill='%2338bdf8'/><circle cx='115' cy='105' r='5' fill='%23fb923c'/><text x='100' y='155' font-family='sans-serif' font-size='12' fill='%23cbd5e1' text-anchor='middle'>El Buen Taquito</text></svg>";
-
-    function validateLuhn(s) {
-      const c = s.replace(/\D/g, '');
-      if (c.length < 13 || c.length > 19) return false;
-      let sum = 0, alt = false;
-      for (let i = c.length - 1; i >= 0; i--) {
-        let n = parseInt(c.charAt(i), 10);
-        if (alt) { n *= 2; if (n > 9) n -= 9; }
-        sum += n; alt = !alt;
-      }
-      return sum % 10 === 0;
-    }
 
     function checkIsOpen() {
       const now = new Date();
@@ -1754,14 +1724,12 @@
       $('del-num-int').value = saved.numInt || addr.numInt || '';
       $('del-colonia').value = saved.colonia || addr.colonia || '';
       $('del-notes').value = saved.notes || addr.notes || '';
-      const gPrefill = Storage.get('taqueria:v1:google');
-      if (gPrefill && !$('del-name').value) $('del-name').value = gPrefill.name || '';
       if (!STATE.gpsCoords && (saved.gps || cust.gps)) {
         STATE.gpsCoords = saved.gps || cust.gps;
       }
 
       setDeliveryType(STATE.deliveryType || saved.type || 'delivery');
-      setPaymentMethod(STATE.paymentMethod || 'card');
+      setPaymentMethod(STATE.paymentMethod || 'cash');
       setCheckoutStep(1);
       syncLocationUI();
       $('modal-checkout').classList.remove('hidden');
@@ -1818,13 +1786,17 @@
     }
 
     function setPaymentMethod(m) {
-      STATE.paymentMethod = m;
-      const isCard = m === 'card';
-      $('pay-method-card').className = isCard ? 'py-1.5 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1' : 'py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1';
-      $('pay-method-cash').className = !isCard ? 'py-1.5 rounded-lg font-bold liquid-pill-active text-white flex items-center justify-center gap-1' : 'py-1.5 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1';
-      $('payment-card-form').classList.toggle('hidden', !isCard);
-      $('payment-cash-form').classList.toggle('hidden', isCard);
-      if (!isCard) updateCashChange();
+      const method = (m === 'terminal' || m === 'transfer' || m === 'cash') ? m : 'cash';
+      STATE.paymentMethod = method;
+      const activeCls = 'py-2 px-1 rounded-lg font-bold liquid-pill-active text-white flex flex-col items-center justify-center gap-0.5';
+      const idleCls = 'py-2 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex flex-col items-center justify-center gap-0.5';
+      if ($('pay-method-cash')) $('pay-method-cash').className = method === 'cash' ? activeCls : idleCls;
+      if ($('pay-method-terminal')) $('pay-method-terminal').className = method === 'terminal' ? activeCls : idleCls;
+      if ($('pay-method-transfer')) $('pay-method-transfer').className = method === 'transfer' ? activeCls : idleCls;
+      if ($('payment-cash-form')) $('payment-cash-form').classList.toggle('hidden', method !== 'cash');
+      if ($('payment-terminal-info')) $('payment-terminal-info').classList.toggle('hidden', method !== 'terminal');
+      if ($('payment-transfer-info')) $('payment-transfer-info').classList.toggle('hidden', method !== 'transfer');
+      if (method === 'cash') updateCashChange();
     }
 
     function setCheckoutStep(step) {
@@ -1910,18 +1882,6 @@
       }
     }
 
-    function isValidCardExpiry(exp) {
-      const m = /^(\d{2})\/(\d{2})$/.exec(exp);
-      if (!m) return false;
-      const month = parseInt(m[1], 10);
-      const year = 2000 + parseInt(m[2], 10);
-      if (month < 1 || month > 12) return false;
-      const now = new Date();
-      const curYear = now.getFullYear();
-      const curMonth = now.getMonth() + 1;
-      return year > curYear || (year === curYear && month >= curMonth);
-    }
-
     let isSubmittingCheckout = false;
     async function submitCheckout() {
       if (isSubmittingCheckout) return;
@@ -1944,25 +1904,7 @@
         return;
       }
       let cashPaid = 0;
-      if (STATE.paymentMethod === 'card') {
-        const num = $('card-number').value.replace(/\D/g, '');
-        const holder = $('card-holder').value.trim();
-        const exp = $('card-expiry').value.trim();
-        const cvv = $('card-cvv').value.replace(/\D/g, '');
-        const errN = $('err-card-number'), errH = $('err-card-holder'), errE = $('err-card-expiry'), errC = $('err-card-cvv');
-
-        let cardOk = true;
-        if (!validateLuhn(num)) { errN.textContent = 'Número de tarjeta inválido'; errN.classList.remove('hidden'); cardOk = false; } else errN.classList.add('hidden');
-        if (!holder) { errH.textContent = 'Nombre de titular obligatorio'; errH.classList.remove('hidden'); cardOk = false; } else errH.classList.add('hidden');
-        if (!isValidCardExpiry(exp)) { errE.textContent = 'Fecha inválida o vencida (MM/AA)'; errE.classList.remove('hidden'); cardOk = false; } else errE.classList.add('hidden');
-        if (cvv.length < 3) { errC.textContent = 'CVV inválido'; errC.classList.remove('hidden'); cardOk = false; } else errC.classList.add('hidden');
-
-        if (!cardOk) return;
-        if (num === '4000000000000002') {
-          showToast('Pago rechazado: Fondos insuficientes (Simulación)', 'error');
-          return;
-        }
-      } else {
+      if (STATE.paymentMethod === 'cash') {
         const val = parseFloat($('cash-amount').value) || 0;
         const cents = Math.round(val * 100);
         if (cents < total) {
@@ -2035,9 +1977,8 @@
 
         STATE.cart = [];
         Storage.set(STORAGE_KEYS.CART, []);
-        ['card-number', 'card-holder', 'card-expiry', 'card-cvv', 'cash-amount'].forEach(id => {
-          if ($(id)) $(id).value = '';
-        });
+        if ($('cash-amount')) $('cash-amount').value = '';
+        if ($('err-cash-amount')) $('err-cash-amount').classList.add('hidden');
         renderCartDrawer();
         closeCheckout();
         showToast('¡Pedido confirmado con éxito!', 'success');
@@ -2089,7 +2030,13 @@
       $('tracker-order-id').textContent = ord.id;
       $('tracker-type').textContent = typeLabel;
       $('tracker-destination').textContent = destLabel;
-      $('tracker-payment').textContent = ord.paymentMethod === 'card' ? 'Tarjeta (Pagado)' : 'Efectivo contra entrega';
+      const payLabels = {
+        cash: 'Efectivo al recibir',
+        terminal: 'Terminal al recibir',
+        transfer: 'Transferencia al confirmar',
+        card: 'Tarjeta / Terminal'
+      };
+      $('tracker-payment').textContent = payLabels[ord.paymentMethod] || 'Efectivo al recibir';
       $('tracker-total').textContent = formatMoney(ord.total);
 
       $('stage-3-title').textContent = ord.deliveryType === 'delivery'
@@ -2129,7 +2076,13 @@
             msg += `*Ubicación GPS:* https://maps.google.com/?q=${ord.deliveryInfo.gps.lat},${ord.deliveryInfo.gps.lng}\n`;
           }
         }
-        msg += `*Pago:* ${ord.paymentMethod === 'card' ? 'Tarjeta' : 'Efectivo'}${ord.paymentMethod === 'cash' && ord.cashPaid ? ` (Paga con ${formatMoney(ord.cashPaid)})` : ''}\n`;
+        const payWa = {
+          cash: 'Efectivo',
+          terminal: 'Terminal al recibir',
+          transfer: 'Transferencia',
+          card: 'Tarjeta / Terminal'
+        }[ord.paymentMethod] || 'Efectivo';
+        msg += `*Pago:* ${payWa}${ord.paymentMethod === 'cash' && ord.cashPaid ? ` (Paga con ${formatMoney(ord.cashPaid)})` : ''}\n`;
         msg += `*Total:* ${formatMoney(ord.total)}\n\n*Detalle del pedido:*\n`;
         (Array.isArray(ord.items) ? ord.items : []).forEach(l => {
           const it = STATE.menu.find(m => m.id === l.itemId) || { name: 'Platillo' };
@@ -2504,7 +2457,6 @@
         }
       }
 
-      if (window.__welcomeApplyGoogleBadge) window.__welcomeApplyGoogleBadge();
       const authView = $('account-auth-view'), profView = $('account-profile-view');
       if (!authView || !profView) return;
       if (c && !STATE.accountEditMode) {
@@ -2555,11 +2507,6 @@
     function openAccountModal(defaultTab = 'register') {
       STATE.accountEditMode = false;
       populateAccountForm(STATE.customer);
-      const gAcc = Storage.get('taqueria:v1:google');
-      if (gAcc) {
-        if (!$('acc-name').value) $('acc-name').value = gAcc.name || '';
-        if (!$('acc-email').value) $('acc-email').value = gAcc.email || '';
-      }
       setAccountAuthTab(defaultTab);
       syncAccountUI();
       $('modal-account').classList.remove('hidden');
@@ -2711,7 +2658,7 @@
         'acc-street', 'acc-num-ext', 'acc-num-int', 'acc-colonia', 'acc-notes',
         'login-phone', 'login-pin',
         'del-name', 'del-phone', 'del-street', 'del-num-ext', 'del-num-int', 'del-colonia', 'del-notes',
-        'card-number', 'card-holder', 'card-expiry', 'card-cvv', 'cash-amount'
+        'cash-amount'
       ].forEach(id => {
         if ($(id)) $(id).value = '';
       });
@@ -2954,18 +2901,9 @@
         syncAccountUI();
       });
       $('btn-logout-account')?.addEventListener('click', logoutCustomer);
-      $('pay-method-card').addEventListener('click', () => setPaymentMethod('card'));
-      $('pay-method-cash').addEventListener('click', () => setPaymentMethod('cash'));
-
-      $('card-number').addEventListener('input', e => {
-        let v = e.target.value.replace(/\D/g, '').slice(0, 16);
-        e.target.value = v.match(/.{1,4}/g)?.join(' ') || v;
-      });
-      $('card-expiry').addEventListener('input', e => {
-        let v = e.target.value.replace(/\D/g, '').slice(0, 4);
-        if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2);
-        e.target.value = v;
-      });
+      $('pay-method-cash')?.addEventListener('click', () => setPaymentMethod('cash'));
+      $('pay-method-terminal')?.addEventListener('click', () => setPaymentMethod('terminal'));
+      $('pay-method-transfer')?.addEventListener('click', () => setPaymentMethod('transfer'));
       $('cash-amount').addEventListener('input', updateCashChange);
       $('quick-cash-buttons').addEventListener('click', e => {
         const b = e.target.closest('button');
@@ -3172,31 +3110,17 @@
   </script>
   <script>
     /* ============================================================
-       BLOQUE NUEVO (Parte A + C) — Portada, Google Identity Services,
-       y animaciones de alto impacto. NO modifica la lógica original:
-       reutiliza requestGPS, showToast, openAccountModal, STATE, etc.
+       BLOQUE DE PORTADA Y ANIMACIONES (solo móvil / pedidos rápido)
+       Reutiliza requestGPS, showToast, openAccountModal, STATE, etc.
        ============================================================ */
     (function () {
       'use strict';
 
-      /* GOOGLE_CLIENT_ID:
-         1) Ve a https://console.cloud.google.com/apis/credentials
-         2) "Crear credenciales" -> "ID de cliente de OAuth" -> tipo "Aplicación web"
-         3) En "Orígenes JavaScript autorizados" agrega tu dominio (o http://localhost)
-         4) Copia el ID (termina en .apps.googleusercontent.com) y pégalo aquí.
-         NOTA: Google Sign-In y el GPS del navegador solo funcionan con https://
-         o http://localhost. Si abres el archivo con file:// quedan desactivados. */
-      const GOOGLE_CLIENT_ID = "TU_CLIENT_ID.apps.googleusercontent.com";
-      const GOOGLE_READY = !!GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.startsWith('TU_CLIENT_ID') && /^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID);
-      const K = { GOOGLE: 'taqueria:v1:google', WELCOME: 'taqueria:v1:welcome' };
-
+      const K = { WELCOME: 'taqueria:v1:welcome' };
       const $id = (i) => document.getElementById(i);
-      const readJSON = (k) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
       const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
       const welcomeEl = $id('welcome-screen');
-      let googleUser = readJSON(K.GOOGLE) || null;
-      let gsiBooted = false;
       let welcomeHideTimer = null;
 
       /* ---------- Portada: abrir / cerrar ---------- */
@@ -3207,10 +3131,6 @@
           if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert');
         });
       }
-      function refreshWelcomeSessionUI() {
-        const so = $id('btn-google-signout');
-        if (so) so.classList.toggle('hidden', !googleUser);
-      }
       function openWelcome() {
         if (!welcomeEl) return;
         if (welcomeHideTimer) { clearTimeout(welcomeHideTimer); welcomeHideTimer = null; }
@@ -3219,13 +3139,10 @@
         try { welcomeEl.removeAttribute('hidden'); } catch (e) {}
         setInert(true);
         document.body.classList.add('modal-open');
-        refreshWelcomeSessionUI();
-        bootGoogle();
         setTimeout(() => {
-          const b = $id('btn-welcome-google');
           const g = $id('btn-welcome-guest');
-          if (b && !b.disabled) b.focus(); else if (g) g.focus();
-        }, 300);
+          if (g) g.focus();
+        }, 250);
       }
       function closeWelcome(mode) {
         if (!welcomeEl) return;
@@ -3241,110 +3158,6 @@
           if (typeof lockScroll === 'function') lockScroll(false);
           else document.body.classList.remove('modal-open');
         }, 480);
-      }
-
-      /* ---------- Insignia de Google en el header (sin romper syncAccountUI) ---------- */
-      function applyGoogleBadge() {
-        const lbl = $id('account-btn-label'), icon = $id('account-btn-icon'), btn = $id('btn-open-account');
-        if (!lbl || !icon || !btn) return;
-        let avatar = document.getElementById('google-avatar-img');
-        if (googleUser && !STATE.customer) {
-          lbl.textContent = (googleUser.name || 'Google').split(' ')[0];
-          icon.className = 'fa-solid fa-circle-user text-gold text-xs';
-          if (googleUser.picture) {
-            if (!avatar) {
-              avatar = document.createElement('img');
-              avatar.id = 'google-avatar-img';
-              avatar.alt = '';
-              avatar.className = 'google-avatar';
-              btn.insertBefore(avatar, icon);
-            }
-            avatar.src = googleUser.picture;
-          }
-        } else {
-          if (avatar) avatar.remove();
-          if (!STATE.customer) {
-            lbl.textContent = 'Registrarse';
-            icon.className = 'fa-solid fa-user-plus text-accent text-xs';
-          }
-        }
-      }
-      window.__welcomeApplyGoogleBadge = applyGoogleBadge;
-
-      /* ---------- Google Identity Services ---------- */
-      function showGoogleNotice(msg) {
-        const n = $id('welcome-google-notice');
-        if (n) { n.textContent = msg; n.classList.remove('hidden'); }
-        const b = $id('btn-welcome-google');
-        if (b) { b.disabled = true; b.classList.add('opacity-60'); }
-      }
-      function decodeJwtPayload(jwt) {
-        try {
-          const part = String(jwt || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-          const bin = atob(part);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const obj = JSON.parse(new TextDecoder().decode(bytes));
-          if (!obj || (obj.exp && (obj.exp * 1000) < Date.now()) || (obj.aud && obj.aud !== GOOGLE_CLIENT_ID)) return null;
-          return obj;
-        } catch (e) { return null; }
-      }
-      function handleGoogleCredential(response) {
-        const payload = decodeJwtPayload(response && response.credential);
-        if (!payload || !payload.sub) {
-          showGoogleNotice('No pudimos leer tu sesión de Google. Puedes continuar sin registro.');
-          return;
-        }
-        googleUser = {
-          name: payload.name || payload.given_name || '',
-          email: payload.email || '',
-          picture: payload.picture || '',
-          sub: payload.sub,
-          at: Date.now()
-        };
-        writeJSON(K.GOOGLE, googleUser);
-        applyGoogleBadge();
-        refreshWelcomeSessionUI();
-        closeWelcome('google');
-      }
-      function initGsi() {
-        try {
-          window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
-          const host = $id('gsi-button-host'), wrap = $id('btn-welcome-google');
-          if (host && wrap) {
-            const w = Math.max(260, Math.round(wrap.getBoundingClientRect().width) || 300);
-            window.google.accounts.id.renderButton(host, {
-              type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill',
-              text: 'continue_with', logo_alignment: 'left', width: w
-            });
-          }
-        } catch (e) {
-          showGoogleNotice('El acceso con Google no está disponible ahora. Continúa sin registro.');
-        }
-      }
-      function bootGoogle() {
-        if (gsiBooted) return;
-        gsiBooted = true;
-        if (!GOOGLE_READY) {
-          showGoogleNotice('El acceso con Google aún no está configurado (falta el Client ID). Puedes continuar sin registro.');
-          return;
-        }
-        if (window.location.protocol === 'file:') {
-          showGoogleNotice('Abre la página con https:// o http://localhost para usar Google y el GPS.');
-          return;
-        }
-        if (window.google && window.google.accounts && window.google.accounts.id) { initGsi(); return; }
-        const s = document.createElement('script');
-        s.src = 'https://accounts.google.com/gsi/client';
-        s.async = true; s.defer = true;
-        s.onload = function () {
-          if (window.google && window.google.accounts) initGsi();
-          else showGoogleNotice('El acceso con Google no respondió. Continúa sin registro.');
-        };
-        s.onerror = function () {
-          showGoogleNotice('No se pudo cargar el acceso con Google (revisa tu conexión). Continúa sin registro.');
-        };
-        document.head.appendChild(s);
       }
 
       /* ---------- Parte C: cascada del menú (IntersectionObserver + MutationObserver) ---------- */
@@ -3472,24 +3285,10 @@
         if (welcomeEventsBound) return;
         welcomeEventsBound = true;
         $id('btn-welcome-open')?.addEventListener('click', openWelcome);
-        $id('btn-welcome-google')?.addEventListener('click', () => {
-          if (!GOOGLE_READY) {
-            showGoogleNotice('El acceso con Google aún no está configurado (falta el Client ID). Puedes continuar sin registro.');
-          } else if (window.google && window.google.accounts && window.google.accounts.id) {
-            window.google.accounts.id.prompt();
-          }
-        });
         $id('btn-welcome-guest')?.addEventListener('click', () => closeWelcome('guest'));
         $id('btn-welcome-account')?.addEventListener('click', () => {
           closeWelcome('account');
           setTimeout(() => { if (typeof openAccountModal === 'function') openAccountModal('login'); }, 520);
-        });
-        $id('btn-google-signout')?.addEventListener('click', () => {
-          googleUser = null;
-          try { localStorage.removeItem(K.GOOGLE); } catch (e) {}
-          applyGoogleBadge();
-          refreshWelcomeSessionUI();
-          if (typeof showToast === 'function') showToast('Sesión de Google cerrada', 'info');
         });
 
         const gpsBtn = $id('btn-welcome-gps');
@@ -3521,12 +3320,9 @@
       function init() {
         if (enhancementInitDone) { observeMenuCards(); return; }
         enhancementInitDone = true;
-        try { applyGoogleBadge(); } catch (e) {}
-        try { refreshWelcomeSessionUI(); } catch (e) {}
         try { initWelcomeEvents(); } catch (e) {}
         try { observeMenuCards(); } catch (e) {}
         try { ensureUnblocked(); } catch (e) {}
-        try { if (welcomeEl && !welcomeEl.classList.contains('hidden')) bootGoogle(); } catch (e) {}
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
       else init();

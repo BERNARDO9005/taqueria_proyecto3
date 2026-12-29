@@ -1,0 +1,20 @@
+{
+  "name": "Taquería El Buen Taquito",
+  "short_name": "Buen Taquito",
+  "description": "Pide tus tacos rápido desde tu teléfono: a domicilio, para llevar o en mesa.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050e24",
+  "theme_color": "#050e24",
+  "lang": "es-MX",
+  "icons": [
+    {
+      "src": "imagenes/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

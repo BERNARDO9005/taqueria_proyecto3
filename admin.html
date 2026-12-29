@@ -2,7 +2,15 @@
 <html lang="es-MX" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#050e24">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cocina Taquito">
+  <link rel="icon" type="image/svg+xml" href="imagenes/icon.svg">
+  <link rel="apple-touch-icon" href="imagenes/icon.svg">
+  <link rel="manifest" href="manifest-admin.json">
   <title>Panel de Administración | Taquería El Buen Taquito</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -152,6 +160,13 @@
         0 0 22px -14px var(--glow-orange);
     }
 
+    html, body { overflow-x: clip; }
+    button, a { touch-action: manipulation; }
+    @media (max-width: 640px) {
+      .in-fld { font-size: 16px !important; padding: 0.625rem 0.85rem; }
+      header.header-capsule { padding-top: env(safe-area-inset-top); }
+      main { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+    }
     /* ---- Inputs con halo naranja ---- */
     .in-fld {
       width: 100%;
@@ -376,28 +391,28 @@
   <!-- 2. NAVBAR SUPERIOR DEL ADMINISTRADOR      -->
   <!-- ========================================== -->
   <header class="sticky top-0 z-40 glass header-capsule">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4">
       <!-- Marca y Estado -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-orange-500 text-white flex items-center justify-center text-lg font-black shadow-lg shadow-orange-500/25 border border-white/30">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-500 to-orange-500 text-white flex items-center justify-center text-base sm:text-lg font-black shadow-lg shadow-orange-500/25 border border-white/30 shrink-0">
           <i class="fa-solid fa-fire"></i>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 id="admin-header-title" class="text-sm sm:text-base font-extrabold text-white leading-tight">Taquería El Buen Taquito</h1>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/25 text-accent border border-accent/40 uppercase tracking-wider">Admin</span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <h1 id="admin-header-title" class="text-sm sm:text-base font-extrabold text-white leading-tight truncate">Taquería El Buen Taquito</h1>
+            <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/25 text-accent border border-accent/40 uppercase tracking-wider shrink-0">Admin</span>
           </div>
-          <div class="flex items-center gap-2 text-xs text-text-muted mt-0.5">
-            <span class="inline-flex items-center gap-1 text-[11px] text-success">
-              <span class="w-2 h-2 rounded-full bg-success pulse-dot"></span> Modo Administración Activo
+          <div class="flex items-center flex-wrap gap-1.5 sm:gap-2 text-xs text-text-muted mt-0.5">
+            <span class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] text-success">
+              <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-success pulse-dot"></span> <span class="hidden sm:inline">Modo Administración Activo</span><span class="sm:hidden">Activo</span>
             </span>
-            <span id="cloud-status-badge" class="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/35 text-[10px] font-bold">🟠 Solo Local</span>
+            <span id="cloud-status-badge" class="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/35 text-[9px] sm:text-[10px] font-bold whitespace-nowrap">🟠 Solo Local</span>
           </div>
         </div>
       </div>
 
       <!-- Acciones de Navegación Rápida -->
-      <div class="flex items-center gap-2 sm:gap-3">
+      <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
         <!-- Ir al Menú Cliente -->
         <a href="index.html" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md text-white text-xs font-semibold border border-white/20 flex items-center gap-1.5 shadow-sm transition-all" title="Ver cómo ven la página los clientes">
           <i class="fa-solid fa-store text-gold text-xs"></i>
@@ -802,7 +817,7 @@
           <div class="min-w-0">
             <p class="text-[10px] text-text-muted font-bold uppercase tracking-wider">Ventas Turno</p>
             <p id="kpi-kitchen-sales" class="text-xl font-black text-gold">$0.00</p>
-            <p id="kpi-kitchen-breakdown" class="text-[10px] text-text-muted truncate">0 pedidos • Efectivo $0 / Tarjeta $0</p>
+            <p id="kpi-kitchen-breakdown" class="text-[10px] text-text-muted truncate">0 pedidos • Efectivo $0 / Otros $0</p>
           </div>
         </div>
       </div>
@@ -2091,11 +2106,11 @@
 
       // Calcular ventas del turno (solo órdenes finalizadas)
       const salesSum = deliveredOrders.reduce((acc, o) => acc + (o.total || 0), 0);
-      const cashSum = deliveredOrders.filter(o => o.paymentMethod !== 'card').reduce((acc, o) => acc + (o.total || 0), 0);
-      const cardSum = deliveredOrders.filter(o => o.paymentMethod === 'card').reduce((acc, o) => acc + (o.total || 0), 0);
+      const cashSum = deliveredOrders.filter(o => !o.paymentMethod || o.paymentMethod === 'cash').reduce((acc, o) => acc + (o.total || 0), 0);
+      const otherSum = salesSum - cashSum;
       if ($('kpi-kitchen-sales')) $('kpi-kitchen-sales').textContent = formatMoney(salesSum);
       if ($('kpi-kitchen-breakdown')) {
-        $('kpi-kitchen-breakdown').textContent = `${deliveredOrders.length} ped. • Efec ${formatMoney(cashSum)} / Tarj ${formatMoney(cardSum)}`;
+        $('kpi-kitchen-breakdown').textContent = `${deliveredOrders.length} ped. • Efec ${formatMoney(cashSum)} / Otros ${formatMoney(otherSum)}`;
       }
 
       // Badge en la pestaña de navegación
@@ -2164,9 +2179,13 @@
         typeBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold"><i class="fa-solid fa-motorcycle mr-1"></i>Domicilio</span>`;
       }
 
-      const payBadge = order.paymentMethod === 'card'
-        ? `<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-sky-300 border border-sky-400/30 text-[9px] font-semibold"><i class="fa-solid fa-credit-card mr-1"></i>Tarjeta</span>`
-        : `<span class="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-400/30 text-[9px] font-semibold"><i class="fa-solid fa-money-bill-wave mr-1"></i>Efectivo</span>`;
+      const payBadgeMap = {
+        cash: `<span class="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-400/30 text-[9px] font-semibold"><i class="fa-solid fa-money-bill-wave mr-1"></i>Efectivo</span>`,
+        terminal: `<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-sky-300 border border-sky-400/30 text-[9px] font-semibold"><i class="fa-solid fa-credit-card mr-1"></i>Terminal</span>`,
+        transfer: `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-semibold"><i class="fa-solid fa-building-columns mr-1"></i>Transferencia</span>`,
+        card: `<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-sky-300 border border-sky-400/30 text-[9px] font-semibold"><i class="fa-solid fa-credit-card mr-1"></i>Tarjeta / Term.</span>`
+      };
+      const payBadge = payBadgeMap[order.paymentMethod] || payBadgeMap.cash;
 
       let itemsHtml = '';
       (order.items || []).forEach(l => {
@@ -2459,7 +2478,7 @@
         status: 'new',
         deliveryType: type,
         deliveryFee: deliveryExtra,
-        paymentMethod: Math.random() > 0.4 ? 'cash' : 'card',
+        paymentMethod: ['cash', 'terminal', 'transfer'][Math.floor(Math.random() * 3)],
         total,
         deliveryInfo: {
           name: randomName,
@@ -2535,7 +2554,7 @@
           ${addrFull ? `<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">Dirección:</span><span class="font-bold text-white text-right">${escapeHtml(addrFull)}</span></div>` : ''}
           ${Number.isFinite(ord.deliveryInfo?.gps?.lat) && Number.isFinite(ord.deliveryInfo?.gps?.lng) ? `<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">GPS:</span><a href="https://maps.google.com/?q=${ord.deliveryInfo.gps.lat},${ord.deliveryInfo.gps.lng}" target="_blank" rel="noopener noreferrer" class="font-mono text-accent underline text-right">${ord.deliveryInfo.gps.lat.toFixed(5)}, ${ord.deliveryInfo.gps.lng.toFixed(5)}</a></div>` : ''}
           ${ord.deliveryType === 'delivery' && ord.deliveryInfo?.notes ? `<div class="flex justify-between gap-2"><span class="text-text-muted shrink-0">Ref:</span><span class="text-text-muted text-right">${escapeHtml(ord.deliveryInfo.notes)}</span></div>` : ''}
-          <div class="flex justify-between"><span class="text-text-muted">Pago:</span><span class="font-bold text-white">${ord.paymentMethod === 'card' ? 'Tarjeta (Pagado)' : 'Efectivo'}</span></div>
+          <div class="flex justify-between"><span class="text-text-muted">Pago:</span><span class="font-bold text-white">${({ cash: 'Efectivo', terminal: 'Terminal al recibir', transfer: 'Transferencia al confirmar', card: 'Tarjeta / Terminal' })[ord.paymentMethod] || 'Efectivo'}</span></div>
         </div>
 
         <div class="space-y-1 pt-1">
