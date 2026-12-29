@@ -1222,11 +1222,15 @@
       <p class="welcome-sub text-xs mt-1.5 mb-5">Sabor de la calle, directo a tu casa</p>
 
       <div class="btn-pop space-y-2.5" style="--d:0.45s">
-        <button type="button" id="btn-welcome-guest" class="btn-welcome">
-          <i class="fa-solid fa-utensils text-sm"></i>
-          <span>Ver menú y pedir ahora</span>
+        <button type="button" id="btn-welcome-register" class="btn-welcome">
+          <i class="fa-solid fa-user-plus text-sm"></i>
+          <span>Registrarse</span>
         </button>
-        <button type="button" id="btn-welcome-account" class="btn-welcome-link welcome-link">Ya tengo cuenta con teléfono y PIN</button>
+        <button type="button" id="btn-welcome-guest" class="btn-welcome btn-welcome-sec">
+          <i class="fa-solid fa-utensils text-sm"></i>
+          <span>Continuar sin registro</span>
+        </button>
+        <button type="button" id="btn-welcome-account" class="btn-welcome-link welcome-link">Ya tengo cuenta (Iniciar sesión)</button>
       </div>
 
       <div id="welcome-gps-block" class="welcome-gps">
@@ -1240,13 +1244,16 @@
     </div>
   </div>
   <script>
-    /* Oculta la portada sin parpadeo si ya existe una elección guardada y
-       bloquea el scroll/marca inert mientras está visible. */
+    /* Muestra la portada al abrir la app si no ha iniciado sesión ni elegido en esta sesión.
+       Bloquea el scroll/marca inert mientras está visible. */
     (function () {
       try {
         var w = document.getElementById('welcome-screen');
         var show = true;
-        try { if (localStorage.getItem('taqueria:v1:welcome')) show = false; } catch (e) {}
+        try {
+          if (localStorage.getItem('taqueria:v1:customer')) show = false;
+          else if (sessionStorage.getItem('taqueria:v1:welcome_seen')) show = false;
+        } catch (e) {}
         try {
           if (/[?&](mesa|table)=\d+/i.test(location.search)) {
             var g = document.getElementById('welcome-gps-block');
@@ -3204,9 +3211,9 @@
     (function () {
       'use strict';
 
-      const K = { WELCOME: 'taqueria:v1:welcome' };
+      const K = { WELCOME_SEEN: 'taqueria:v1:welcome_seen' };
       const $id = (i) => document.getElementById(i);
-      const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+      const writeSessionJSON = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
       const welcomeEl = $id('welcome-screen');
       let welcomeHideTimer = null;
@@ -3228,14 +3235,14 @@
         setInert(true);
         document.body.classList.add('modal-open');
         setTimeout(() => {
-          const g = $id('btn-welcome-guest');
-          if (g) g.focus();
+          const r = $id('btn-welcome-register');
+          if (r) r.focus();
         }, 250);
       }
       function closeWelcome(mode) {
         if (!welcomeEl) return;
         if (welcomeHideTimer) { clearTimeout(welcomeHideTimer); welcomeHideTimer = null; }
-        if (mode) writeJSON(K.WELCOME, { mode: mode, at: Date.now() });
+        if (mode) writeSessionJSON(K.WELCOME_SEEN, { mode: mode, at: Date.now() });
         setInert(false);
         welcomeEl.classList.add('closing');
         welcomeHideTimer = setTimeout(() => {
@@ -3368,6 +3375,10 @@
         if (welcomeEventsBound) return;
         welcomeEventsBound = true;
         $id('btn-welcome-open')?.addEventListener('click', openWelcome);
+        $id('btn-welcome-register')?.addEventListener('click', () => {
+          closeWelcome('register');
+          setTimeout(() => { if (typeof openAccountModal === 'function') openAccountModal('register'); }, 520);
+        });
         $id('btn-welcome-guest')?.addEventListener('click', () => closeWelcome('guest'));
         $id('btn-welcome-account')?.addEventListener('click', () => {
           closeWelcome('account');
