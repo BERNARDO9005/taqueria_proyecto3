@@ -991,10 +991,19 @@
             <button type="button" id="type-pickup" class="py-1.5 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1 text-[11px]"><i class="fa-solid fa-store text-xs"></i> Recoger</button>
             <button type="button" id="type-table" class="py-1.5 px-1 rounded-lg font-semibold text-text-muted hover:text-white flex items-center justify-center gap-1 text-[11px]"><i class="fa-solid fa-chair text-xs"></i> En Mesa</button>
           </div>
-          <div id="pickup-info" class="hidden p-2.5 rounded-xl bg-accent/10 border border-accent/20 text-accent space-y-0.5 text-[11px]">
-            <p class="font-bold"><i class="fa-solid fa-location-dot mr-1"></i> Sucursal para recoger:</p>
-            <p id="pickup-store-address" class="text-white font-medium"></p>
-            <p class="text-[10px] text-text-muted">* Sin costo de envío.</p>
+          <div id="pickup-info" class="hidden p-2.5 rounded-xl bg-accent/10 border border-accent/25 text-accent space-y-2 text-[11px]">
+            <div class="space-y-0.5">
+              <p class="font-bold"><i class="fa-solid fa-location-dot mr-1"></i> Sucursal para recoger:</p>
+              <p id="pickup-store-address" class="text-white font-medium"></p>
+              <p class="text-[10px] text-text-muted">* Sin costo de envío.</p>
+            </div>
+            <div class="pt-1.5 border-t border-accent/20 space-y-1.5">
+              <p class="text-[10px] text-text-muted">¿No quieres escribir todos tus datos? Permite tu ubicación y continúa más rápido:</p>
+              <button type="button" id="btn-pickup-gps" class="w-full py-2 px-3 rounded-xl bg-white/85 hover:bg-white border border-accent/40 text-accent font-bold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] shadow-sm">
+                <i class="fa-solid fa-location-crosshairs text-xs"></i><span id="pickup-gps-btn-label">Permitir ubicación y omitir datos</span>
+              </button>
+              <div id="pickup-gps-status" class="hidden p-1.5 rounded-lg border text-[10px]"></div>
+            </div>
           </div>
           <div id="table-info" class="hidden p-2.5 rounded-xl bg-gold/10 border border-gold/30 space-y-2 text-[11px]">
             <div class="flex items-center justify-between gap-2">
@@ -1011,7 +1020,7 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <label for="del-name" class="block font-medium text-text-muted mb-0.5 text-[11px]">Nombre completo *</label>
+              <label for="del-name" id="del-name-label" class="block font-medium text-text-muted mb-0.5 text-[11px]">Nombre completo *</label>
               <input type="text" id="del-name" placeholder="Tu nombre" class="in-fld">
               <p id="err-del-name" class="text-error text-[10px] hidden"></p>
             </div>
@@ -1996,7 +2005,13 @@
       $('pickup-info').classList.toggle('hidden', !isPick);
       $('table-info').classList.toggle('hidden', !isTable);
       $('pickup-store-address').textContent = CONFIG.address;
-      $('del-phone-label').textContent = isTable ? 'Teléfono (Opcional en mesa)' : 'Teléfono (10 dígitos) *';
+      const hasPickupGps = isPick && !!(STATE.gpsCoords && Number.isFinite(STATE.gpsCoords.lat) && Number.isFinite(STATE.gpsCoords.lng));
+      if ($('del-name-label')) {
+        $('del-name-label').textContent = hasPickupGps ? 'Nombre (Opcional con GPS)' : 'Nombre completo *';
+      }
+      $('del-phone-label').textContent = isTable
+        ? 'Teléfono (Opcional en mesa)'
+        : (hasPickupGps ? 'Teléfono (Opcional con GPS)' : 'Teléfono (10 dígitos) *');
       updateTableModeBanner(true);
       renderCartDrawer();
     }
@@ -2036,9 +2051,20 @@
       const name = $('del-name'), phone = $('del-phone');
       const errN = $('err-del-name'), errP = $('err-del-phone'), errT = $('err-del-table');
 
-      if (!name.value.trim()) { errN.textContent = 'El nombre es obligatorio'; errN.classList.remove('hidden'); ok = false; } else errN.classList.add('hidden');
+      const hasGps = !!(STATE.gpsCoords && Number.isFinite(STATE.gpsCoords.lat) && Number.isFinite(STATE.gpsCoords.lng));
+      const pickupWithGps = STATE.deliveryType === 'pickup' && hasGps;
+      const rawName = name.value.trim();
+
+      if (!rawName && !pickupWithGps) {
+        errN.textContent = 'El nombre es obligatorio';
+        errN.classList.remove('hidden');
+        ok = false;
+      } else {
+        errN.classList.add('hidden');
+      }
+
       const pDigits = phone.value.replace(/\D/g, '');
-      if (STATE.deliveryType === 'table') {
+      if (STATE.deliveryType === 'table' || pickupWithGps) {
         if (pDigits.length > 0 && pDigits.length !== 10) { errP.textContent = 'Si ingresas teléfono, debe tener 10 dígitos'; errP.classList.remove('hidden'); ok = false; } else errP.classList.add('hidden');
       } else {
         if (pDigits.length !== 10) { errP.textContent = 'Debe contener 10 dígitos'; errP.classList.remove('hidden'); ok = false; } else errP.classList.add('hidden');
@@ -2065,8 +2091,9 @@
       }
 
       if (ok) {
+        const finalName = rawName || (pickupWithGps ? 'Cliente Para Llevar' : '');
         const savedOk = Storage.set(STORAGE_KEYS.DELIVERY, {
-          type: STATE.deliveryType, name: name.value.trim(), phone: pDigits,
+          type: STATE.deliveryType, name: finalName, phone: pDigits,
           tableNumber: STATE.deliveryType === 'table' ? String(parseInt(tableVal, 10)) : '',
           street: $('del-street').value.trim(), numExt: $('del-num-ext').value.trim(),
           numInt: $('del-num-int').value.trim(), colonia: $('del-colonia').value.trim(),
@@ -2291,6 +2318,8 @@
           if (Number.isFinite(ord.deliveryInfo.gps?.lat) && Number.isFinite(ord.deliveryInfo.gps?.lng)) {
             msg += `*Ubicación GPS:* https://maps.google.com/?q=${ord.deliveryInfo.gps.lat},${ord.deliveryInfo.gps.lng}\n`;
           }
+        } else if (ord.deliveryType === 'pickup' && Number.isFinite(ord.deliveryInfo?.gps?.lat) && Number.isFinite(ord.deliveryInfo?.gps?.lng)) {
+          msg += `*Ubicación GPS (Para llevar):* https://maps.google.com/?q=${ord.deliveryInfo.gps.lat},${ord.deliveryInfo.gps.lng}\n`;
         }
         const payWa = {
           cash: 'Efectivo',
@@ -2462,6 +2491,31 @@
         } else {
           cLbl.textContent = 'Usar mi ubicación actual (GPS)';
           st.className = 'hidden p-1.5 rounded-lg border text-[10px]';
+        }
+      }
+
+      // 3b. Pickup GPS status & labels
+      const pSt = $('pickup-gps-status'), pLbl = $('pickup-gps-btn-label');
+      if (pSt && pLbl) {
+        if (hasGps) {
+          pLbl.textContent = 'Ubicación compartida ✓ (Actualizar)';
+          pSt.className = 'p-1.5 rounded-lg border bg-success/10 border-success/30 text-success text-[10px] block';
+          pSt.innerHTML = `¡Listo! Ya puedes omitir nombre y teléfono o dejarlos para avisarte. <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="underline font-bold">Ver Maps</a>`;
+        } else {
+          pLbl.textContent = 'Permitir ubicación y omitir datos';
+          pSt.className = 'hidden p-1.5 rounded-lg border text-[10px]';
+        }
+      }
+      if (STATE.deliveryType === 'pickup') {
+        if ($('del-name-label')) {
+          $('del-name-label').textContent = hasGps ? 'Nombre (Opcional con GPS)' : 'Nombre completo *';
+        }
+        if ($('del-phone-label')) {
+          $('del-phone-label').textContent = hasGps ? 'Teléfono (Opcional con GPS)' : 'Teléfono (10 dígitos) *';
+        }
+        if (hasGps) {
+          $('err-del-name')?.classList.add('hidden');
+          $('err-del-phone')?.classList.add('hidden');
         }
       }
 
@@ -3100,6 +3154,7 @@
       $('del-table-number')?.addEventListener('input', () => syncTableInputs($('del-table-number').value, $('del-table-number'), $('home-table-number'), false));
       $('del-table-number')?.addEventListener('blur', () => syncTableInputs($('del-table-number').value, $('del-table-number'), $('home-table-number'), true));
       $('btn-use-gps').addEventListener('click', () => requestGPS($('btn-use-gps'), $('gps-btn-label'), $('gps-status')));
+      $('btn-pickup-gps')?.addEventListener('click', () => requestGPS($('btn-pickup-gps'), $('pickup-gps-btn-label'), $('pickup-gps-status')));
       $('btn-home-gps')?.addEventListener('click', () => requestGPS($('btn-home-gps'), $('home-gps-btn-label'), null));
       $('btn-acc-gps')?.addEventListener('click', () => requestGPS($('btn-acc-gps'), $('acc-gps-btn-label'), $('acc-gps-status')));
       $('btn-profile-gps')?.addEventListener('click', () => requestGPS($('btn-profile-gps'), $('profile-gps-btn-label'), null));

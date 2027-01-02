@@ -2346,10 +2346,12 @@
         ? `https://maps.google.com/?q=${gps.lat},${gps.lng}`
         : '';
       let addressHtml = '';
-      if (order.deliveryType === 'delivery' && (order.deliveryInfo?.street || gpsUrl)) {
-        const fullAddr = order.deliveryInfo?.street
-          ? `${order.deliveryInfo.street} ${order.deliveryInfo.numExt || ''}${order.deliveryInfo.numInt ? ' Int ' + order.deliveryInfo.numInt : ''}, ${order.deliveryInfo.colonia || ''}`
-          : 'Ubicación GPS compartida';
+      if ((order.deliveryType === 'delivery' && (order.deliveryInfo?.street || gpsUrl)) || (order.deliveryType === 'pickup' && gpsUrl)) {
+        const fullAddr = order.deliveryType === 'pickup'
+          ? 'Ubicación GPS compartida (Para llevar)'
+          : (order.deliveryInfo?.street
+            ? `${order.deliveryInfo.street} ${order.deliveryInfo.numExt || ''}${order.deliveryInfo.numInt ? ' Int ' + order.deliveryInfo.numInt : ''}, ${order.deliveryInfo.colonia || ''}`
+            : 'Ubicación GPS compartida');
         addressHtml = `
           <div class="text-[10px] text-text-muted flex items-start justify-between gap-2 pt-1">
             <div class="flex items-start gap-1 min-w-0">
